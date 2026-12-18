@@ -107,7 +107,6 @@
       box-shadow: none;
     }
 
-    /* Campos exclusivos de VCP (ocultos en VI) */
     .vcp-only { display: none; }
 
     .mode-badge {
@@ -120,7 +119,21 @@
     .mode-badge.vcp { background: rgba(168,85,247,0.15); color: var(--purple); border-color: rgba(168,85,247,0.3); -webkit-text-fill-color: var(--purple); }
 
     .cliente-search-wrap { position: relative; }
-    .cliente-search-wrap input { width: 100%; box-sizing: border-box; }
+    .cliente-search-wrap input {
+      width: 100%;
+      box-sizing: border-box;
+      padding-right: 34px;
+    }
+    .cliente-search-wrap::after {
+      content: "▾";
+      position: absolute;
+      right: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: rgba(255, 255, 255, 0.55);
+      pointer-events: none;
+      font-size: 14px;
+    }
     .cliente-dropdown {
       display: none; position: absolute; top: calc(100% + 4px); left: 0; right: 0;
       background: rgba(10, 12, 28, 0.98); border: 1px solid rgba(0,198,255,0.25);
@@ -223,7 +236,7 @@
       <input id="correo" type="email" placeholder="correo@ejemplo.com" autocomplete="off" />
     </div>
 
-    <div class="vcp-only">
+    <div>
       <label>Contraseña (para formato)</label>
       <input id="contrasena" type="text" placeholder="Clave de acceso" autocomplete="off" />
     </div>
@@ -233,12 +246,12 @@
       <input id="perfil" placeholder="Perfil asignado (opcional)" autocomplete="off" />
     </div>
 
-    <div class="vcp-only">
+    <div>
       <label>PIN (opcional)</label>
       <input id="pin" type="text" placeholder="Ej: 1234" autocomplete="off" />
     </div>
 
-    <div class="vcp-only">
+    <div>
       <label>ID (solo formato, opcional)</label>
       <input id="idFormato" type="text" placeholder="Ej: B2D416E99F" autocomplete="off" />
     </div>
