@@ -304,25 +304,22 @@ window.parseText = async () => {
   const raw = document.getElementById("texto").value || "";
   const limpio = raw.replace(/[*_`]/g, "");
 
-  const correo   = limpio.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/)?.[0] || "";
-  const perfil   = extraerCampo(limpio, "perfil|proyecto");
-  const vencRaw  = extraerCampo(limpio, "vence|expira|vencimiento|caduca");
-  const fechaISO = parsearFechaEspanol(vencRaw);
+  const correo     = limpio.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/)?.[0] || "";
+  const contrasena = extraerCampo(limpio, "contraseña|contrasena|clave|pass|password");
+  const perfil     = extraerCampo(limpio, "perfil|proyecto");
+  const pin        = extraerCampo(limpio, "pin");
+  const idFormato  = extraerCampo(limpio, "\\bid\\b");
+  const vencRaw    = extraerCampo(limpio, "vence|expira|vencimiento|caduca");
+  const fechaISO   = parsearFechaEspanol(vencRaw);
 
   if (!correo) return alert("No se detectó correo en el texto.");
 
   document.getElementById("correo").value = correo;
-  if (perfil)   document.getElementById("perfil").value      = perfil;
-  if (fechaISO) document.getElementById("vencimiento").value = fechaISO;
-
-  if (mode === "VCP") {
-    const contrasena = extraerCampo(limpio, "contraseña|contrasena|clave|pass|password");
-    const pin        = extraerCampo(limpio, "pin");
-    const idFormato  = extraerCampo(limpio, "\\bid\\b");
-    if (contrasena) document.getElementById("contrasena").value = contrasena;
-    if (pin)        document.getElementById("pin").value        = pin;
-    if (idFormato)  document.getElementById("idFormato").value  = idFormato;
-  }
+  if (contrasena) document.getElementById("contrasena").value = contrasena;
+  if (perfil)     document.getElementById("perfil").value     = perfil;
+  if (pin)        document.getElementById("pin").value        = pin;
+  if (idFormato)  document.getElementById("idFormato").value  = idFormato;
+  if (fechaISO)   document.getElementById("vencimiento").value = fechaISO;
 
   const platDetectada = detectarPlataformaEnTexto(limpio);
   if (platDetectada) {
@@ -406,6 +403,7 @@ async function validarCuenta(correo) {
 
 /* =========================
    GUARDAR VENTA
+   (En VI NO guarda contraseña, PIN ni ID)
 ========================= */
 window.saveVenta = async () => {
   const correo = document.getElementById("correo").value.trim();
@@ -500,10 +498,10 @@ function construirFormatoEntrega() {
   const plataforma = document.getElementById("plataforma").value;
   const idServicio = document.getElementById("servicio").value;
   const correo     = document.getElementById("correo").value.trim();
-  const contrasena = mode === "VCP" ? document.getElementById("contrasena").value.trim() : "";
+  const contrasena = document.getElementById("contrasena").value.trim();
   const perfil     = document.getElementById("perfil").value.trim();
-  const pin        = mode === "VCP" ? document.getElementById("pin").value.trim() : "";
-  const idFormato  = mode === "VCP" ? document.getElementById("idFormato").value.trim() : "";
+  const pin        = document.getElementById("pin").value.trim();
+  const idFormato  = document.getElementById("idFormato").value.trim();
   const vence      = document.getElementById("vencimiento").value;
 
   if (!plataforma || !correo) {
