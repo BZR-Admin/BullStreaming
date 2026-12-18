@@ -1,11 +1,11 @@
-// En cuentas.js, ventas.js, compras.js, registros.js — al inicio
 import { requireAuth } from "./auth.js";
-await requireAuth(); // si no hay sesión, redirige al login automáticamente
+await requireAuth();
 
-// ... resto de tu código igual
 import { supabase } from "./supabase.js";
 
 let mode = "VI";
+let todosLosClientes = [];
+let serviciosActuales = [];
 
 /* =========================
    SAFE QUERY
@@ -30,8 +30,6 @@ window.onload = async () => {
 /* =========================
    CLIENTES — buscador con dropdown
 ========================= */
-let todosLosClientes = [];
-
 async function loadClientes() {
   const data = await safeQuery(supabase.from("clientes").select("*"));
 
@@ -47,24 +45,19 @@ function setupClienteSearch() {
   const dropdown = document.getElementById("clienteDropdown");
   const hidden   = document.getElementById("cliente");
 
-  // Muestra opciones filtradas
   function renderOpciones(lista, query) {
     if (!lista.length) {
       dropdown.innerHTML = `<div class="cliente-empty">Sin resultados</div>`;
     } else {
       dropdown.innerHTML = lista.map(c => {
-        // Resalta la coincidencia en el nombre
         const re = new RegExp(`(${query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})`, "gi");
-        const nombre = query
-          ? c.nombre.replace(re, "<mark>$1</mark>")
-          : c.nombre;
+        const nombre = query ? c.nombre.replace(re, "<mark>$1</mark>") : c.nombre;
         return `<div class="cliente-option" data-id="${c.id_cliente}" data-nombre="${c.nombre}">${nombre}</div>`;
       }).join("");
 
-      // Click en opción
       dropdown.querySelectorAll(".cliente-option").forEach(el => {
         el.addEventListener("mousedown", (e) => {
-          e.preventDefault(); // evita que el input pierda foco antes del click
+          e.preventDefault();
           seleccionarCliente(el.dataset.id, el.dataset.nombre);
         });
       });
@@ -79,7 +72,6 @@ function setupClienteSearch() {
     dropdown.classList.remove("open");
   }
 
-  // Abre con todos los clientes al hacer foco
   input.addEventListener("focus", () => {
     const q = input.value.trim();
     const lista = q
@@ -88,9 +80,8 @@ function setupClienteSearch() {
     renderOpciones(lista, q);
   });
 
-  // Filtra mientras escribe
   input.addEventListener("input", () => {
-    hidden.value = "";                      // deselecciona si edita
+    hidden.value = "";
     input.classList.remove("selected");
     const q = input.value.trim();
     const lista = q
@@ -99,16 +90,13 @@ function setupClienteSearch() {
     renderOpciones(lista, q);
   });
 
-  // Cierra al perder foco (con pequeño delay para que el mousedown del item se ejecute primero)
   input.addEventListener("blur", () => {
     setTimeout(() => {
       dropdown.classList.remove("open");
-      // Si no hay id seleccionado, limpia el texto para no dejar un nombre suelto
       if (!hidden.value) input.value = "";
     }, 150);
   });
 
-  // Cierra si se hace click fuera
   document.addEventListener("click", (e) => {
     if (!input.contains(e.target) && !dropdown.contains(e.target)) {
       dropdown.classList.remove("open");
@@ -116,7 +104,6 @@ function setupClienteSearch() {
   });
 }
 
-// Expuesto para que ventas.js pueda preseleccionar un cliente por id (ej: desde el parser)
 window.setClienteById = (id) => {
   const c = todosLosClientes.find(x => x.id_cliente === id);
   if (c) {
@@ -128,7 +115,7 @@ window.setClienteById = (id) => {
 };
 
 /* =========================
-   PLATAFORMAS
+   PLATAFORMAS Y SERVICIOS
 ========================= */
 async function loadPlataformas() {
   const table = mode === "VI"
@@ -136,29 +123,24 @@ async function loadPlataformas() {
     : "conf_venta_cuenta_propia";
 
   const data = await safeQuery(supabase.from(table).select("plataforma"));
-
   const unique = [...new Set(data.map(d => d?.plataforma).filter(Boolean))].sort();
 
   const sel = document.getElementById("plataforma");
   sel.innerHTML = `<option value="">— Selecciona plataforma —</option>`;
-
   unique.forEach(p => {
     sel.innerHTML += `<option value="${p}">${p}</option>`;
   });
 
-  // Resetear servicio al cambiar plataformas
+  serviciosActuales = [];
   document.getElementById("servicio").innerHTML =
     `<option value="">— Selecciona servicio —</option>`;
 }
 
-/* =========================
-   SERVICIOS (al cambiar plataforma)
-========================= */
 window.loadServicios = async () => {
   const plataforma = document.getElementById("plataforma").value;
-
   const sel = document.getElementById("servicio");
   sel.innerHTML = `<option value="">— Selecciona servicio —</option>`;
+  serviciosActuales = [];
 
   if (!plataforma) return;
 
@@ -170,27 +152,26 @@ window.loadServicios = async () => {
     supabase.from(table).select("*").eq("plataforma", plataforma)
   );
 
+  serviciosActuales = data;
+
   data.forEach(s => {
     sel.innerHTML += `<option value="${s.id_servicio}">${s.servicio}</option>`;
   });
 
-  // Si solo hay un servicio, seleccionarlo automáticamente
   if (data.length === 1) sel.value = data[0].id_servicio;
 };
 
 /* =========================
-   PROVEEDORES (orden alfabético)
+   PROVEEDORES
 ========================= */
 async function loadProveedores() {
   const data = await safeQuery(supabase.from("proveedores").select("*"));
-
   const sorted = data.sort((a, b) =>
     a.proveedor.localeCompare(b.proveedor, "es", { sensitivity: "base" })
   );
 
   const sel = document.getElementById("proveedor");
   sel.innerHTML = `<option value="">— Selecciona proveedor —</option>`;
-
   sorted.forEach(p => {
     sel.innerHTML += `<option value="${p.proveedor}">${p.proveedor}</option>`;
   });
@@ -201,146 +182,187 @@ async function loadProveedores() {
 ========================= */
 window.setMode = (m) => {
   mode = m;
-
-  // Botones switch
   document.getElementById("btnVI").className  = m === "VI"  ? "active-vi"  : "";
   document.getElementById("btnVCP").className = m === "VCP" ? "active-vcp" : "";
 
-  // Badge header
   const badge = document.getElementById("modeBadge");
   badge.textContent = m;
   badge.className = m === "VCP" ? "mode-badge vcp" : "mode-badge";
 
-  // Botón guardar color
   const btnSave = document.getElementById("btnSave");
   btnSave.className = m === "VCP" ? "btn-save vcp-mode" : "btn-save";
 
-  // Campo proveedor solo en VCP
   document.getElementById("fieldProveedor").style.display =
     m === "VCP" ? "block" : "none";
 
-  // Recargar plataformas para la tabla correcta
   loadPlataformas();
 };
 
 /* =========================
-   MATCH DE PLATAFORMA DETECTADA CONTRA LAS OPCIONES YA CARGADAS
-   El texto pegado trae la plataforma en mayúsculas/forma libre
-   ("NETFLIX", "Disney+", etc.), pero en la base puede estar guardada
-   con otro casing o formato ("Netflix", "Disney+"). Si comparáramos
-   el texto crudo contra la base con .eq(), no matchea nunca por ser
-   sensible a mayúsculas — por eso en VI no se detectaba nada.
-   Acá buscamos la opción real ya cargada en el <select>, normalizando
-   ambos lados (sin mayúsculas ni símbolos) y comparando por inclusión.
+   HELPERS DE PARSEO
 ========================= */
 function normalizar(str) {
-  return (str || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+  return (str || "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]/g, "");
 }
 
-function matchPlataformaOption(selectEl, textoDetectado) {
-  if (!textoDetectado) return null;
+function limpiarLinea(str) {
+  return (str || "").replace(/[*_`]/g, "").trim();
+}
 
-  const detectadoNorm = normalizar(textoDetectado);
+function extraerCampo(texto, etiquetas) {
+  const patron = new RegExp(`(?:${etiquetas})\\s*[:·-]\\s*([^\\n]+)?(?:\\n\\s*([^\\n]+))?`, "i");
+  const m = texto.match(patron);
+  if (!m) return "";
+  const mismaLinea = limpiarLinea(m[1] || "");
+  if (mismaLinea) return mismaLinea;
+  const sigLinea = limpiarLinea(m[2] || "");
+  // Evitar agarrar bordes de caja o el siguiente campo
+  if (!sigLinea || /^[┗━┏]/.test(sigLinea) || /:/.test(sigLinea)) return "";
+  return sigLinea;
+}
 
-  return Array.from(selectEl.options).find(opt => {
-    if (!opt.value) return false;
+function parsearFechaEspanol(texto) {
+  if (!texto) return "";
+  const limpio = limpiarLinea(texto).toLowerCase();
+
+  // YYYY-MM-DD
+  const iso = limpio.match(/(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (iso) return `${iso[1]}-${iso[2].padStart(2, "0")}-${iso[3].padStart(2, "0")}`;
+
+  // DD/MM/YYYY o DD-MM-YYYY
+  const dmy = limpio.match(/(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})/);
+  if (dmy) {
+    const anio = dmy[3].length === 2 ? `20${dmy[3]}` : dmy[3];
+    return `${anio}-${dmy[2].padStart(2, "0")}-${dmy[1].padStart(2, "0")}`;
+  }
+
+  // "13 Ene 2026" o "13 de enero de 2026"
+  const meses = {
+    ene: "01", enero: "01",
+    feb: "02", febrero: "02",
+    mar: "03", marzo: "03",
+    abr: "04", abril: "04",
+    may: "05", mayo: "05",
+    jun: "06", junio: "06",
+    jul: "07", julio: "07",
+    ago: "08", agosto: "08",
+    sep: "09", sept: "09", septiembre: "09",
+    oct: "10", octubre: "10",
+    nov: "11", noviembre: "11",
+    dic: "12", diciembre: "12"
+  };
+
+  const esp = limpio.match(/(\d{1,2})\s*(?:de\s+)?([a-z]+)\s*(?:de\s+)?(\d{4})?/);
+  if (esp && meses[esp[2]]) {
+    const dia = esp[1].padStart(2, "0");
+    const mes = meses[esp[2]];
+    const anio = esp[3] || String(new Date().getFullYear());
+    return `${anio}-${mes}-${dia}`;
+  }
+
+  const d = new Date(limpio);
+  if (!isNaN(d)) return d.toISOString().split("T")[0];
+  return "";
+}
+
+function detectarPlataformaEnTexto(texto) {
+  const sel = document.getElementById("plataforma");
+  const textoNorm = normalizar(texto);
+  const opciones = Array.from(sel.options).filter(o => o.value);
+
+  // Ordenar por longitud descendente para evitar falsos positivos cortos
+  opciones.sort((a, b) => normalizar(b.value).length - normalizar(a.value).length);
+
+  for (const opt of opciones) {
     const optNorm = normalizar(opt.value);
-    return optNorm.includes(detectadoNorm) || detectadoNorm.includes(optNorm);
-  }) || null;
+    if (optNorm && textoNorm.includes(optNorm)) {
+      return opt.value;
+    }
+  }
+  return "";
 }
 
 /* =========================
-   SELECCIONAR PLATAFORMA + CARGAR SERVICIOS
-   Usado por el parser para modo VI. Usa siempre el valor REAL de la
-   opción encontrada (match.value) al consultar Supabase, nunca el
-   texto crudo detectado.
-========================= */
-async function seleccionarPlataformaPorTexto(textoDetectado, table) {
-  const selPlataforma = document.getElementById("plataforma");
-  const match = matchPlataformaOption(selPlataforma, textoDetectado);
-
-  const selServicio = document.getElementById("servicio");
-  selServicio.innerHTML = `<option value="">— Selecciona servicio —</option>`;
-
-  if (!match) return; // no hay ninguna plataforma cargada que coincida; el usuario la elige a mano
-
-  selPlataforma.value = match.value;
-
-  const data = await safeQuery(
-    supabase.from(table).select("*").eq("plataforma", match.value)
-  );
-
-  data.forEach(s => {
-    selServicio.innerHTML += `<option value="${s.id_servicio}">${s.servicio}</option>`;
-  });
-
-  if (data.length === 1) selServicio.value = data[0].id_servicio;
-}
-
-/* =========================
-   PARSER DE TEXTO
+   PARSER DE TEXTO (VI y VCP)
 ========================= */
 window.parseText = async () => {
-  const text = document.getElementById("texto").value;
+  const raw = document.getElementById("texto").value || "";
+  const limpio = raw.replace(/[*_`]/g, "");
 
-  const correo            = text.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/)?.[0];
-  const perfil            = text.match(/Perfil:\s*(.*)/i)?.[1]?.trim();
-  const plataformaDetectada = text.match(/DISNEY|NETFLIX|PRIME|HBO|APPLE|SPOTIFY/i)?.[0];
-  const venc               = text.match(/Expira\s*·\s*(.*)/i)?.[1]?.trim();
+  const correo     = limpio.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/)?.[0] || "";
+  const contrasena = extraerCampo(limpio, "contraseña|contrasena|clave|pass|password");
+  const perfil     = extraerCampo(limpio, "perfil|proyecto");
+  const pin        = extraerCampo(limpio, "pin");
+  const idFormato  = extraerCampo(limpio, "\\bid\\b");
+  const vencRaw    = extraerCampo(limpio, "vence|expira|vencimiento|caduca");
+  const fechaISO   = parsearFechaEspanol(vencRaw);
 
   if (!correo) return alert("No se detectó correo en el texto.");
 
-  // ── CAMPOS COMUNES A AMBOS MODOS ──
   document.getElementById("correo").value = correo;
-  document.getElementById("perfil").value = perfil || "";
+  if (contrasena) document.getElementById("contrasena").value = contrasena;
+  if (perfil)     document.getElementById("perfil").value     = perfil;
+  if (pin)        document.getElementById("pin").value        = pin;
+  if (idFormato)  document.getElementById("idFormato").value  = idFormato;
+  if (fechaISO)   document.getElementById("vencimiento").value = fechaISO;
 
-  if (venc) {
-    const d = new Date(venc);
-    if (!isNaN(d)) {
-      document.getElementById("vencimiento").value = d.toISOString().split("T")[0];
+  // Detectar plataforma dinámicamente contra las opciones cargadas
+  const platDetectada = detectarPlataformaEnTexto(limpio);
+  if (platDetectada) {
+    document.getElementById("plataforma").value = platDetectada;
+    await loadServicios();
+
+    // Si el texto dice "completa", intentar elegir el servicio que contenga "completa"
+    if (/completa/i.test(limpio)) {
+      const selServ = document.getElementById("servicio");
+      const optComp = Array.from(selServ.options).find(o => /completa/i.test(o.textContent));
+      if (optComp) selServ.value = optComp.value;
     }
   }
 
-  // ── MODO VI ──
-  if (mode === "VI") {
-    if (plataformaDetectada) {
-      await seleccionarPlataformaPorTexto(plataformaDetectada, "conf_venta_perfiles_independientes");
-    }
-
-    toggleParser();
-    return;
+  if (mode === "VCP") {
+    const ok = await validarCuenta(correo);
+    if (!ok) return;
   }
 
-  // ── MODO VCP ──
-  const ok = await validarCuenta(correo);
-  if (!ok) {
-    document.getElementById("correo").value = "";
-    document.getElementById("perfil").value = "";
-    document.getElementById("vencimiento").value = "";
-  } else {
-    toggleParser();
-  }
+  toggleParser();
 };
 
 /* =========================
-   VALIDAR CUENTA (VCP)
+   VALIDAR CUENTA (VCP) — soporta mismo correo en distintas plataformas
 ========================= */
 async function validarCuenta(correo) {
   const cuentas = await safeQuery(
-    supabase.from("cuentas_propias").select("*").eq("correo_cuenta", correo)
+    supabase.from("cuentas_propias").select("*").ilike("correo_cuenta", correo.trim())
   );
 
   if (!cuentas.length) {
-    alert("❌ No se encontró la cuenta");
+    alert("❌ No se encontró la cuenta en Cuentas Propias.");
     return false;
   }
 
-  const cuenta = cuentas[0];
+  const idServicioSel = document.getElementById("servicio").value;
+  let cuenta = cuentas[0];
+
+  // Si el mismo correo existe en más de una plataforma/servicio, usar el que coincida con el seleccionado
+  if (cuentas.length > 1) {
+    if (idServicioSel) {
+      const exacta = cuentas.find(c => c.id_servicio === idServicioSel);
+      if (exacta) cuenta = exacta;
+    } else {
+      alert("⚠️ Este correo pertenece a más de una plataforma. Selecciona primero la Plataforma y Servicio.");
+      return false;
+    }
+  }
 
   const { count } = await supabase
     .from("ventas")
     .select("*", { count: "exact", head: true })
-    .eq("usuario_correo", correo)
+    .ilike("usuario_correo", correo.trim())
     .eq("tipo_venta", "VCP")
     .eq("id_servicio", cuenta.id_servicio);
 
@@ -355,72 +377,239 @@ async function validarCuenta(correo) {
   const capacidad = conf?.cantidad || 5;
 
   if (count >= capacidad) {
-    alert("❌ Cuenta llena");
+    alert(`❌ Cuenta llena (${count}/${capacidad}).`);
     return false;
   }
 
-  // Autocompletar campos
+  // Autocompletar campos desde la cuenta propia
   document.getElementById("plataforma").value = conf?.plataforma || "";
   await loadServicios();
-  document.getElementById("servicio").value  = cuenta.id_servicio;
-  document.getElementById("proveedor").value = cuenta.proveedor || "";
+  document.getElementById("servicio").value   = cuenta.id_servicio;
+  document.getElementById("proveedor").value  = cuenta.proveedor || "";
+
+  // Autocompletar contraseña si está guardada y el campo está vacío
+  if (cuenta.contrasena && !document.getElementById("contrasena").value.trim()) {
+    document.getElementById("contrasena").value = cuenta.contrasena;
+  }
 
   return true;
 }
 
 /* =========================
-   GUARDAR VENTA
+   GUARDAR VENTA (con alerta de duplicados)
 ========================= */
 window.saveVenta = async () => {
-  // Validación previa en modo VCP
+  const correo = document.getElementById("correo").value.trim();
+
   if (mode === "VCP") {
-    const correo = document.getElementById("correo").value.trim();
     if (!correo) return alert("Ingresa el correo de la cuenta.");
     const ok = await validarCuenta(correo);
     if (!ok) return;
   }
 
   const venta = {
-    id_venta:         crypto.randomUUID(),
-    tipo_venta:       mode,
-    id_cliente:       document.getElementById("cliente").value || null,
-    plataforma:       document.getElementById("plataforma").value,
-    id_servicio:      document.getElementById("servicio").value,
-    usuario_correo:   document.getElementById("correo").value.trim(),
-    perfil:           document.getElementById("perfil").value.trim(),
+    id_venta:          crypto.randomUUID(),
+    tipo_venta:        mode,
+    id_cliente:        document.getElementById("cliente").value || null,
+    plataforma:        document.getElementById("plataforma").value,
+    id_servicio:       document.getElementById("servicio").value,
+    usuario_correo:    correo,
+    perfil:            document.getElementById("perfil").value.trim(),
+    pin:               document.getElementById("pin").value.trim() || null,
     fecha_vencimiento: document.getElementById("vencimiento").value,
-    ganancia:         Number(document.getElementById("ganancia").value || 0),
-    estado:           "Activa",
-    fecha_registro:   new Date().toISOString()
+    ganancia:          Number(document.getElementById("ganancia").value || 0),
+    estado:            "Activa",
+    fecha_registro:    new Date().toISOString().split("T")[0]
   };
 
   if (!venta.plataforma || !venta.id_servicio || !venta.usuario_correo || !venta.fecha_vencimiento) {
-    return alert("Por favor completa los campos obligatorios.");
+    return alert("Por favor completa los campos obligatorios (Plataforma, Servicio, Correo y Vencimiento).");
+  }
+
+  // ── VERIFICAR DUPLICADOS ──
+  const existentes = await safeQuery(
+    supabase
+      .from("ventas")
+      .select("*")
+      .ilike("usuario_correo", venta.usuario_correo)
+      .eq("id_servicio", venta.id_servicio)
+  );
+
+  const dupPerfil = venta.perfil && existentes.some(
+    v => (v.perfil || "").trim().toLowerCase() === venta.perfil.toLowerCase()
+  );
+
+  const dupExacta = existentes.some(
+    v => v.id_cliente === venta.id_cliente && v.fecha_vencimiento === venta.fecha_vencimiento
+  );
+
+  if (dupPerfil) {
+    const seguir = confirm(`⚠️ Ya existe una venta con el correo "${venta.usuario_correo}" y perfil "${venta.perfil}".\n\n¿Deseas guardarla de todos modos?`);
+    if (!seguir) return;
+  } else if (dupExacta) {
+    const seguir = confirm(`⚠️ Ya existe una venta registrada para este cliente con el mismo correo y fecha de vencimiento.\n\n¿Deseas guardarla de todos modos?`);
+    if (!seguir) return;
   }
 
   const { error } = await supabase.from("ventas").insert([venta]);
 
   if (error) {
     console.error(error);
-    return alert("Error al guardar la venta.");
+    return alert("Error al guardar la venta: " + error.message);
   }
 
-  alert("✔ Venta registrada correctamente");
-  limpiar();
+  alert("✔ Venta registrada correctamente. Ahora puedes pulsar 'Entregar' para enviarla por WhatsApp.");
+};
+
+/* =========================
+   GENERADOR DE FORMATO BULL STREAMING
+========================= */
+function emojiPlataforma(plataforma) {
+  const p = normalizar(plataforma);
+  if (p.includes("chatgpt") || p.includes("openai")) return "🤖";
+  if (p.includes("disney")) return "✨";
+  if (p.includes("spotify")) return "🎵";
+  if (p.includes("netflix")) return "🎬";
+  if (p.includes("prime")) return "📦";
+  if (p.includes("max") || p.includes("hbo")) return "🟣";
+  if (p.includes("crunchy")) return "🟠";
+  if (p.includes("youtube")) return "▶️";
+  if (p.includes("canva")) return "🎨";
+  if (p.includes("paramount")) return "⭐";
+  if (p.includes("flujo") || p.includes("zapping") || p.includes("vix")) return "📺";
+  return "🎬";
+}
+
+function formatearFechaBonita(isoDate) {
+  if (!isoDate) return "-";
+  const [y, m, d] = isoDate.split("-").map(Number);
+  const meses = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
+  if (!y || !m || !d) return isoDate;
+  return `${d} ${meses[m - 1]} ${y}`;
+}
+
+function construirFormatoEntrega() {
+  const plataforma = document.getElementById("plataforma").value;
+  const idServicio = document.getElementById("servicio").value;
+  const correo     = document.getElementById("correo").value.trim();
+  const contrasena = document.getElementById("contrasena").value.trim();
+  const perfil     = document.getElementById("perfil").value.trim();
+  const pin        = document.getElementById("pin").value.trim();
+  const idFormato  = document.getElementById("idFormato").value.trim();
+  const vence      = document.getElementById("vencimiento").value;
+
+  if (!plataforma || !correo) {
+    alert("Completa al menos Plataforma y Correo para generar el formato.");
+    return null;
+  }
+
+  const servObj = serviciosActuales.find(s => s.id_servicio === idServicio);
+  const nombreServ = servObj?.servicio || "";
+  const esCompleta = /completa|privada/i.test(nombreServ);
+  const esChatGPT  = /chatgpt|openai/i.test(plataforma);
+  const esSpotify  = /spotify/i.test(plataforma);
+
+  const emoji = emojiPlataforma(plataforma);
+  const titulo = esCompleta
+    ? `${plataforma.toUpperCase()} Completa`
+    : plataforma.toUpperCase();
+
+  // Bloques dentro de la caja
+  const lineasCaja = [];
+  lineasCaja.push(`  👤 _USUARIO:_\n  \`${correo}\``);
+
+  if (contrasena) {
+    lineasCaja.push(`  🔐 _CONTRASEÑA:_\n  \`${contrasena}\``);
+  }
+
+  if (perfil) {
+    const etiquetaPerfil = esChatGPT ? "📂 _PROYECTO:_" : "👤 _PERFIL:_";
+    lineasCaja.push(`  ${etiquetaPerfil} ${perfil}`);
+  }
+
+  if (pin) {
+    lineasCaja.push(`  🔢 _PIN:_ \`${pin}\``);
+  }
+
+  if (idFormato) {
+    lineasCaja.push(`  🆔 _ID:_ \`${idFormato}\``);
+  }
+
+  // Reglas: primero intenta usar las de Supabase; si está vacío, usa las por defecto
+  let reglas = (servObj?.reglas || "").trim();
+  if (!reglas) {
+    if (esSpotify) {
+      reglas = `- Cuenta privada, no compartir.\n- Ingresa _solo_ con los datos asignados.\n- No cambiar correo.\n- Uso en 1 dispositivo a la vez.\n- Soporte directo por este medio.`;
+    } else if (esCompleta) {
+      reglas = `- Cuenta privada\n- No cambiar correo (8$ por pérdida)\n- Soporte directo por este medio.`;
+    } else {
+      reglas = `- Ingresa _solo_ en tu perfil asignado.\n- No cambiar nombre, PIN ni clave.\n- Uso en 1 dispositivo a la vez.\n- Soporte directo por este medio.`;
+    }
+  }
+
+  return `${emoji} *${titulo}* | _Datos de acceso_
+━━━━━━━━━━━━━━━━━━━
+┏━━━━━━━━━━━━━━━━━━┓
+${lineasCaja.join("\n\n")}
+┗━━━━━━━━━━━━━━━━━━┛
+
+📅 _Vence:_ ${formatearFechaBonita(vence)}
+🛡️ _Estado:_ Con Garantía
+━━━━━━━━━━━━━━━━━━━
+📌 _Importante:_
+${reglas}
+━━━━━━━━━━━━━━━━━━━
+🍿 _GRACIAS POR CONFIAR EN BULL STREAMING_`;
+}
+
+/* =========================
+   ENTREGAR POR WHATSAPP / COPIAR
+========================= */
+window.entregarWhatsApp = async () => {
+  const msg = construirFormatoEntrega();
+  if (!msg) return;
+
+  const idCliente = document.getElementById("cliente").value;
+  const cliente   = todosLosClientes.find(c => c.id_cliente === idCliente);
+  const tel       = (cliente?.whatsapp || "").replace(/\D/g, "");
+
+  if (!tel) {
+    try { await navigator.clipboard.writeText(msg); } catch {}
+    alert("⚠️ Este cliente no tiene WhatsApp registrado (o no seleccionaste cliente).\n\nEl formato ya se copió al portapapeles para que solo lo pegues.");
+    return;
+  }
+
+  window.open(`https://wa.me/${tel}?text=${encodeURIComponent(msg)}`, "_blank");
+};
+
+window.copiarFormato = async () => {
+  const msg = construirFormatoEntrega();
+  if (!msg) return;
+
+  try {
+    await navigator.clipboard.writeText(msg);
+    alert("📋 Formato copiado al portapapeles.");
+  } catch {
+    alert("No se pudo copiar automáticamente.");
+  }
 };
 
 /* =========================
    LIMPIAR FORM
 ========================= */
-function limpiar() {
+window.limpiar = () => {
   const input = document.getElementById("clienteSearch");
   if (input) { input.value = ""; input.classList.remove("selected"); }
   document.getElementById("cliente").value      = "";
   document.getElementById("correo").value       = "";
+  document.getElementById("contrasena").value   = "";
   document.getElementById("perfil").value       = "";
+  document.getElementById("pin").value          = "";
+  document.getElementById("idFormato").value    = "";
   document.getElementById("ganancia").value     = "";
   document.getElementById("vencimiento").value  = "";
   document.getElementById("plataforma").value   = "";
+  serviciosActuales = [];
   document.getElementById("servicio").innerHTML =
     `<option value="">— Selecciona servicio —</option>`;
-}
+};
