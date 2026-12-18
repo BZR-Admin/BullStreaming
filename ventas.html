@@ -107,7 +107,8 @@
       box-shadow: none;
     }
 
-    #fieldProveedor { display: none; }
+    /* Campos exclusivos de VCP (ocultos en VI) */
+    .vcp-only { display: none; }
 
     .mode-badge {
       display: inline-block; font-size: 11px; font-weight: 800;
@@ -123,7 +124,7 @@
     .cliente-dropdown {
       display: none; position: absolute; top: calc(100% + 4px); left: 0; right: 0;
       background: rgba(10, 12, 28, 0.98); border: 1px solid rgba(0,198,255,0.25);
-      border-radius: 12px; max-height: 220px; overflow-y: auto; z-index: 500;
+      border-radius: 12px; max-height: 220px; overflow-y: auto; z-index: 999;
       box-shadow: 0 8px 24px rgba(0,0,0,0.5); backdrop-filter: blur(12px);
     }
     .cliente-dropdown.open { display: block; }
@@ -222,7 +223,7 @@
       <input id="correo" type="email" placeholder="correo@ejemplo.com" autocomplete="off" />
     </div>
 
-    <div>
+    <div class="vcp-only">
       <label>Contraseña (para formato)</label>
       <input id="contrasena" type="text" placeholder="Clave de acceso" autocomplete="off" />
     </div>
@@ -232,12 +233,12 @@
       <input id="perfil" placeholder="Perfil asignado (opcional)" autocomplete="off" />
     </div>
 
-    <div>
+    <div class="vcp-only">
       <label>PIN (opcional)</label>
       <input id="pin" type="text" placeholder="Ej: 1234" autocomplete="off" />
     </div>
 
-    <div>
+    <div class="vcp-only">
       <label>ID (solo formato, opcional)</label>
       <input id="idFormato" type="text" placeholder="Ej: B2D416E99F" autocomplete="off" />
     </div>
@@ -247,7 +248,7 @@
       <input id="vencimiento" type="date" />
     </div>
 
-    <div id="fieldProveedor">
+    <div id="fieldProveedor" class="vcp-only">
       <label>Proveedor</label>
       <select id="proveedor"></select>
     </div>
