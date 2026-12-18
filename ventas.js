@@ -1,6 +1,4 @@
 import { requireAuth } from "./auth.js";
-await requireAuth();
-
 import { supabase } from "./supabase.js";
 
 let mode = "VI";
@@ -21,9 +19,12 @@ async function safeQuery(query) {
 }
 
 /* =========================
-   INIT DIRECTO (sin depender de window.onload)
+   INIT DIRECTO
 ========================= */
 async function init() {
+  const user = await requireAuth();
+  if (!user) return;
+
   setupClienteSearch();
   await Promise.all([
     loadClientes(),
