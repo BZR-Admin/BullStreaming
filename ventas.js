@@ -57,7 +57,7 @@ function setupClienteSearch() {
   const hidden   = document.getElementById("cliente");
   if (!input || !dropdown || !hidden) return;
 
- function renderOpciones(lista, query) {
+  function renderOpciones(lista, query) {
     if (!lista.length) {
       dropdown.innerHTML = `<div class="cliente-empty">Sin resultados</div>`;
     } else {
@@ -80,7 +80,7 @@ function setupClienteSearch() {
     }
     dropdown.classList.add("open");
   }
-  }
+
   function seleccionarCliente(id, nombre) {
     hidden.value = id;
     input.value  = nombre;
@@ -117,6 +117,7 @@ function setupClienteSearch() {
       dropdown.classList.remove("open");
     }
   });
+}
 
 window.setClienteById = (id) => {
   const c = todosLosClientes.find(x => x.id_cliente === id);
@@ -206,7 +207,6 @@ window.setMode = (m) => {
   const btnSave = document.getElementById("btnSave");
   btnSave.className = m === "VCP" ? "btn-save vcp-mode" : "btn-save";
 
-  // Mostrar Contraseña, PIN, ID y Proveedor SOLO en modo VCP
   document.querySelectorAll(".vcp-only").forEach(el => {
     el.style.display = m === "VCP" ? "block" : "none";
   });
@@ -304,10 +304,10 @@ window.parseText = async () => {
   const raw = document.getElementById("texto").value || "";
   const limpio = raw.replace(/[*_`]/g, "");
 
-  const correo     = limpio.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/)?.[0] || "";
-  const perfil     = extraerCampo(limpio, "perfil|proyecto");
-  const vencRaw    = extraerCampo(limpio, "vence|expira|vencimiento|caduca");
-  const fechaISO   = parsearFechaEspanol(vencRaw);
+  const correo   = limpio.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/)?.[0] || "";
+  const perfil   = extraerCampo(limpio, "perfil|proyecto");
+  const vencRaw  = extraerCampo(limpio, "vence|expira|vencimiento|caduca");
+  const fechaISO = parsearFechaEspanol(vencRaw);
 
   if (!correo) return alert("No se detectó correo en el texto.");
 
@@ -315,7 +315,6 @@ window.parseText = async () => {
   if (perfil)   document.getElementById("perfil").value      = perfil;
   if (fechaISO) document.getElementById("vencimiento").value = fechaISO;
 
-  // Solo llenar contraseña, PIN e ID en modo VCP
   if (mode === "VCP") {
     const contrasena = extraerCampo(limpio, "contraseña|contrasena|clave|pass|password");
     const pin        = extraerCampo(limpio, "pin");
