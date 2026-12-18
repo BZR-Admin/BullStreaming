@@ -6,26 +6,33 @@ import { supabase } from "./supabase.js";
 let mode = "VI";
 let todosLosClientes = [];
 let serviciosActuales = [];
+let clienteSearchInitialized = false;
 
 /* =========================
    SAFE QUERY
 ========================= */
 async function safeQuery(query) {
   const { data, error } = await query;
-  if (error) return [];
+  if (error) {
+    console.warn("Supabase error:", error.message);
+    return [];
+  }
   return data || [];
 }
 
 /* =========================
-   INIT
+   INIT DIRECTO (sin depender de window.onload)
 ========================= */
-window.onload = async () => {
+async function init() {
+  setupClienteSearch();
   await Promise.all([
     loadClientes(),
     loadProveedores()
   ]);
   await loadPlataformas();
-};
+}
+
+init();
 
 /* =========================
    CLIENTES — buscador con dropdown
@@ -33,30 +40,37 @@ window.onload = async () => {
 async function loadClientes() {
   const data = await safeQuery(supabase.from("clientes").select("*"));
 
-  todosLosClientes = data.sort((a, b) =>
-    a.nombre.localeCompare(b.nombre, "es", { sensitivity: "base" })
-  );
-
-  setupClienteSearch();
+  todosLosClientes = data
+    .filter(c => c && c.nombre)
+    .sort((a, b) =>
+      String(a.nombre || "").localeCompare(String(b.nombre || ""), "es", { sensitivity: "base" })
+    );
 }
 
 function setupClienteSearch() {
+  if (clienteSearchInitialized) return;
+  clienteSearchInitialized = true;
+
   const input    = document.getElementById("clienteSearch");
   const dropdown = document.getElementById("clienteDropdown");
   const hidden   = document.getElementById("cliente");
+  if (!input || !dropdown || !hidden) return;
 
   function renderOpciones(lista, query) {
     if (!lista.length) {
       dropdown.innerHTML = `<div class="cliente-empty">Sin resultados</div>`;
     } else {
       dropdown.innerHTML = lista.map(c => {
-        const re = new RegExp(`(${query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})`, "gi");
-        const nombre = query ? c.nombre.replace(re, "<mark>$1</mark>") : c.nombre;
-        return `<div class="cliente-option" data-id="${c.id_cliente}" data-nombre="${c.nombre}">${nombre}</div>`;
+        const nombreSeguro = String(c.nombre || "");
+        const re = query
+          ? new RegExp(`(${query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})`, "gi")
+          : null;
+        const nombreHtml = re ? nombreSeguro.replace(re, "<mark>$1</mark>") : nombreSeguro;
+        return `<div class="cliente-option" data-id="${c.id_cliente}" data-nombre="${nombreSeguro.replace(/"/g, """)}">${nombreHtml}</div>`;
       }).join("");
 
       dropdown.querySelectorAll(".cliente-option").forEach(el => {
-        el.addEventListener("mousedown", (e) => {
+        el.addEventListener("pointerdown", (e) => {
           e.preventDefault();
           seleccionarCliente(el.dataset.id, el.dataset.nombre);
         });
@@ -72,29 +86,28 @@ function setupClienteSearch() {
     dropdown.classList.remove("open");
   }
 
-  input.addEventListener("focus", () => {
-    const q = input.value.trim();
+  function filtrarYMostrar() {
+    const q = input.value.trim().toLowerCase();
     const lista = q
-      ? todosLosClientes.filter(c => c.nombre.toLowerCase().includes(q.toLowerCase()))
+      ? todosLosClientes.filter(c => String(c.nombre || "").toLowerCase().includes(q))
       : todosLosClientes;
-    renderOpciones(lista, q);
-  });
+    renderOpciones(lista, input.value.trim());
+  }
+
+  input.addEventListener("focus", filtrarYMostrar);
+  input.addEventListener("click", filtrarYMostrar);
 
   input.addEventListener("input", () => {
     hidden.value = "";
     input.classList.remove("selected");
-    const q = input.value.trim();
-    const lista = q
-      ? todosLosClientes.filter(c => c.nombre.toLowerCase().includes(q.toLowerCase()))
-      : todosLosClientes;
-    renderOpciones(lista, q);
+    filtrarYMostrar();
   });
 
   input.addEventListener("blur", () => {
     setTimeout(() => {
       dropdown.classList.remove("open");
       if (!hidden.value) input.value = "";
-    }, 150);
+    }, 220);
   });
 
   document.addEventListener("click", (e) => {
@@ -167,7 +180,7 @@ window.loadServicios = async () => {
 async function loadProveedores() {
   const data = await safeQuery(supabase.from("proveedores").select("*"));
   const sorted = data.sort((a, b) =>
-    a.proveedor.localeCompare(b.proveedor, "es", { sensitivity: "base" })
+    String(a.proveedor || "").localeCompare(String(b.proveedor || ""), "es", { sensitivity: "base" })
   );
 
   const sel = document.getElementById("proveedor");
@@ -192,8 +205,10 @@ window.setMode = (m) => {
   const btnSave = document.getElementById("btnSave");
   btnSave.className = m === "VCP" ? "btn-save vcp-mode" : "btn-save";
 
-  document.getElementById("fieldProveedor").style.display =
-    m === "VCP" ? "block" : "none";
+  // Mostrar Contraseña, PIN, ID y Proveedor SOLO en modo VCP
+  document.querySelectorAll(".vcp-only").forEach(el => {
+    el.style.display = m === "VCP" ? "block" : "none";
+  });
 
   loadPlataformas();
 };
@@ -220,7 +235,6 @@ function extraerCampo(texto, etiquetas) {
   const mismaLinea = limpiarLinea(m[1] || "");
   if (mismaLinea) return mismaLinea;
   const sigLinea = limpiarLinea(m[2] || "");
-  // Evitar agarrar bordes de caja o el siguiente campo
   if (!sigLinea || /^[┗━┏]/.test(sigLinea) || /:/.test(sigLinea)) return "";
   return sigLinea;
 }
@@ -229,18 +243,15 @@ function parsearFechaEspanol(texto) {
   if (!texto) return "";
   const limpio = limpiarLinea(texto).toLowerCase();
 
-  // YYYY-MM-DD
   const iso = limpio.match(/(\d{4})-(\d{1,2})-(\d{1,2})/);
   if (iso) return `${iso[1]}-${iso[2].padStart(2, "0")}-${iso[3].padStart(2, "0")}`;
 
-  // DD/MM/YYYY o DD-MM-YYYY
   const dmy = limpio.match(/(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})/);
   if (dmy) {
     const anio = dmy[3].length === 2 ? `20${dmy[3]}` : dmy[3];
     return `${anio}-${dmy[2].padStart(2, "0")}-${dmy[1].padStart(2, "0")}`;
   }
 
-  // "13 Ene 2026" o "13 de enero de 2026"
   const meses = {
     ene: "01", enero: "01",
     feb: "02", febrero: "02",
@@ -274,7 +285,6 @@ function detectarPlataformaEnTexto(texto) {
   const textoNorm = normalizar(texto);
   const opciones = Array.from(sel.options).filter(o => o.value);
 
-  // Ordenar por longitud descendente para evitar falsos positivos cortos
   opciones.sort((a, b) => normalizar(b.value).length - normalizar(a.value).length);
 
   for (const opt of opciones) {
@@ -294,29 +304,31 @@ window.parseText = async () => {
   const limpio = raw.replace(/[*_`]/g, "");
 
   const correo     = limpio.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/)?.[0] || "";
-  const contrasena = extraerCampo(limpio, "contraseña|contrasena|clave|pass|password");
   const perfil     = extraerCampo(limpio, "perfil|proyecto");
-  const pin        = extraerCampo(limpio, "pin");
-  const idFormato  = extraerCampo(limpio, "\\bid\\b");
   const vencRaw    = extraerCampo(limpio, "vence|expira|vencimiento|caduca");
   const fechaISO   = parsearFechaEspanol(vencRaw);
 
   if (!correo) return alert("No se detectó correo en el texto.");
 
   document.getElementById("correo").value = correo;
-  if (contrasena) document.getElementById("contrasena").value = contrasena;
-  if (perfil)     document.getElementById("perfil").value     = perfil;
-  if (pin)        document.getElementById("pin").value        = pin;
-  if (idFormato)  document.getElementById("idFormato").value  = idFormato;
-  if (fechaISO)   document.getElementById("vencimiento").value = fechaISO;
+  if (perfil)   document.getElementById("perfil").value      = perfil;
+  if (fechaISO) document.getElementById("vencimiento").value = fechaISO;
 
-  // Detectar plataforma dinámicamente contra las opciones cargadas
+  // Solo llenar contraseña, PIN e ID en modo VCP
+  if (mode === "VCP") {
+    const contrasena = extraerCampo(limpio, "contraseña|contrasena|clave|pass|password");
+    const pin        = extraerCampo(limpio, "pin");
+    const idFormato  = extraerCampo(limpio, "\\bid\\b");
+    if (contrasena) document.getElementById("contrasena").value = contrasena;
+    if (pin)        document.getElementById("pin").value        = pin;
+    if (idFormato)  document.getElementById("idFormato").value  = idFormato;
+  }
+
   const platDetectada = detectarPlataformaEnTexto(limpio);
   if (platDetectada) {
     document.getElementById("plataforma").value = platDetectada;
     await loadServicios();
 
-    // Si el texto dice "completa", intentar elegir el servicio que contenga "completa"
     if (/completa/i.test(limpio)) {
       const selServ = document.getElementById("servicio");
       const optComp = Array.from(selServ.options).find(o => /completa/i.test(o.textContent));
@@ -333,7 +345,7 @@ window.parseText = async () => {
 };
 
 /* =========================
-   VALIDAR CUENTA (VCP) — soporta mismo correo en distintas plataformas
+   VALIDAR CUENTA (VCP)
 ========================= */
 async function validarCuenta(correo) {
   const cuentas = await safeQuery(
@@ -348,7 +360,6 @@ async function validarCuenta(correo) {
   const idServicioSel = document.getElementById("servicio").value;
   let cuenta = cuentas[0];
 
-  // Si el mismo correo existe en más de una plataforma/servicio, usar el que coincida con el seleccionado
   if (cuentas.length > 1) {
     if (idServicioSel) {
       const exacta = cuentas.find(c => c.id_servicio === idServicioSel);
@@ -381,13 +392,11 @@ async function validarCuenta(correo) {
     return false;
   }
 
-  // Autocompletar campos desde la cuenta propia
   document.getElementById("plataforma").value = conf?.plataforma || "";
   await loadServicios();
   document.getElementById("servicio").value   = cuenta.id_servicio;
   document.getElementById("proveedor").value  = cuenta.proveedor || "";
 
-  // Autocompletar contraseña si está guardada y el campo está vacío
   if (cuenta.contrasena && !document.getElementById("contrasena").value.trim()) {
     document.getElementById("contrasena").value = cuenta.contrasena;
   }
@@ -396,7 +405,7 @@ async function validarCuenta(correo) {
 }
 
 /* =========================
-   GUARDAR VENTA (con alerta de duplicados)
+   GUARDAR VENTA
 ========================= */
 window.saveVenta = async () => {
   const correo = document.getElementById("correo").value.trim();
@@ -415,7 +424,7 @@ window.saveVenta = async () => {
     id_servicio:       document.getElementById("servicio").value,
     usuario_correo:    correo,
     perfil:            document.getElementById("perfil").value.trim(),
-    pin:               document.getElementById("pin").value.trim() || null,
+    pin:               mode === "VCP" ? (document.getElementById("pin").value.trim() || null) : null,
     fecha_vencimiento: document.getElementById("vencimiento").value,
     ganancia:          Number(document.getElementById("ganancia").value || 0),
     estado:            "Activa",
@@ -426,7 +435,6 @@ window.saveVenta = async () => {
     return alert("Por favor completa los campos obligatorios (Plataforma, Servicio, Correo y Vencimiento).");
   }
 
-  // ── VERIFICAR DUPLICADOS ──
   const existentes = await safeQuery(
     supabase
       .from("ventas")
@@ -458,7 +466,7 @@ window.saveVenta = async () => {
     return alert("Error al guardar la venta: " + error.message);
   }
 
-  alert("✔ Venta registrada correctamente. Ahora puedes pulsar 'Entregar' para enviarla por WhatsApp.");
+  alert("✔ Venta registrada correctamente.");
 };
 
 /* =========================
@@ -492,10 +500,10 @@ function construirFormatoEntrega() {
   const plataforma = document.getElementById("plataforma").value;
   const idServicio = document.getElementById("servicio").value;
   const correo     = document.getElementById("correo").value.trim();
-  const contrasena = document.getElementById("contrasena").value.trim();
+  const contrasena = mode === "VCP" ? document.getElementById("contrasena").value.trim() : "";
   const perfil     = document.getElementById("perfil").value.trim();
-  const pin        = document.getElementById("pin").value.trim();
-  const idFormato  = document.getElementById("idFormato").value.trim();
+  const pin        = mode === "VCP" ? document.getElementById("pin").value.trim() : "";
+  const idFormato  = mode === "VCP" ? document.getElementById("idFormato").value.trim() : "";
   const vence      = document.getElementById("vencimiento").value;
 
   if (!plataforma || !correo) {
@@ -514,7 +522,6 @@ function construirFormatoEntrega() {
     ? `${plataforma.toUpperCase()} Completa`
     : plataforma.toUpperCase();
 
-  // Bloques dentro de la caja
   const lineasCaja = [];
   lineasCaja.push(`  👤 _USUARIO:_\n  \`${correo}\``);
 
@@ -535,7 +542,6 @@ function construirFormatoEntrega() {
     lineasCaja.push(`  🆔 _ID:_ \`${idFormato}\``);
   }
 
-  // Reglas: primero intenta usar las de Supabase; si está vacío, usa las por defecto
   let reglas = (servObj?.reglas || "").trim();
   if (!reglas) {
     if (esSpotify) {
