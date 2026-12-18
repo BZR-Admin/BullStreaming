@@ -5,6 +5,7 @@ let mode = "VI";
 let todosLosClientes = [];
 let serviciosActuales = [];
 let clienteSearchInitialized = false;
+let ultimaEntrega = null; // guarda el último formato recién registrado por si pulsas Entregar tras limpiar
 
 /* =========================
    SAFE QUERY
@@ -402,10 +403,25 @@ async function validarCuenta(correo) {
 }
 
 /* =========================
+   ANIMACIÓN DE ÉXITO
+========================= */
+function mostrarAnimacionExito() {
+  const overlay = document.getElementById("saveSuccessOverlay");
+  if (!overlay) return;
+  overlay.classList.add("show");
+  setTimeout(() => {
+    overlay.classList.remove("show");
+  }, 1600);
+}
+
+/* =========================
    GUARDAR VENTA
-   (En VI NO guarda contraseña, PIN ni ID)
+   (Bloquea doble clic, muestra animación y limpia campos)
 ========================= */
 window.saveVenta = async () => {
+  const btnSave = document.getElementById("btnSave");
+  if (btnSave.disabled) return;
+
   const correo = document.getElementById("correo").value.trim();
 
   if (mode === "VCP") {
@@ -433,38 +449,55 @@ window.saveVenta = async () => {
     return alert("Por favor completa los campos obligatorios (Plataforma, Servicio, Correo y Vencimiento).");
   }
 
-  const existentes = await safeQuery(
-    supabase
-      .from("ventas")
-      .select("*")
-      .ilike("usuario_correo", venta.usuario_correo)
-      .eq("id_servicio", venta.id_servicio)
-  );
+  btnSave.disabled = true;
+  const textoOriginal = btnSave.textContent;
+  btnSave.textContent = "⏳ Guardando...";
 
-  const dupPerfil = venta.perfil && existentes.some(
-    v => (v.perfil || "").trim().toLowerCase() === venta.perfil.toLowerCase()
-  );
+  try {
+    const existentes = await safeQuery(
+      supabase
+        .from("ventas")
+        .select("*")
+        .ilike("usuario_correo", venta.usuario_correo)
+        .eq("id_servicio", venta.id_servicio)
+    );
 
-  const dupExacta = existentes.some(
-    v => v.id_cliente === venta.id_cliente && v.fecha_vencimiento === venta.fecha_vencimiento
-  );
+    const dupPerfil = venta.perfil && existentes.some(
+      v => (v.perfil || "").trim().toLowerCase() === venta.perfil.toLowerCase()
+    );
 
-  if (dupPerfil) {
-    const seguir = confirm(`⚠️ Ya existe una venta con el correo "${venta.usuario_correo}" y perfil "${venta.perfil}".\n\n¿Deseas guardarla de todos modos?`);
-    if (!seguir) return;
-  } else if (dupExacta) {
-    const seguir = confirm(`⚠️ Ya existe una venta registrada para este cliente con el mismo correo y fecha de vencimiento.\n\n¿Deseas guardarla de todos modos?`);
-    if (!seguir) return;
+    const dupExacta = existentes.some(
+      v => v.id_cliente === venta.id_cliente && v.fecha_vencimiento === venta.fecha_vencimiento
+    );
+
+    if (dupPerfil) {
+      const seguir = confirm(`⚠️ Ya existe una venta con el correo "${venta.usuario_correo}" y perfil "${venta.perfil}".\n\n¿Deseas guardarla de todos modos?`);
+      if (!seguir) return;
+    } else if (dupExacta) {
+      const seguir = confirm(`⚠️ Ya existe una venta registrada para este cliente con el mismo correo y fecha de vencimiento.\n\n¿Deseas guardarla de todos modos?`);
+      if (!seguir) return;
+    }
+
+    // Preparar respaldo del formato antes de limpiar campos
+    const msgRespaldo = construirFormatoEntrega(true);
+    const clienteObj  = todosLosClientes.find(c => c.id_cliente === venta.id_cliente);
+    const telRespaldo = (clienteObj?.whatsapp || "").replace(/\D/g, "");
+
+    const { error } = await supabase.from("ventas").insert([venta]);
+
+    if (error) {
+      console.error(error);
+      return alert("Error al guardar la venta: " + error.message);
+    }
+
+    ultimaEntrega = msgRespaldo ? { msg: msgRespaldo, tel: telRespaldo } : null;
+
+    limpiar();
+    mostrarAnimacionExito();
+  } finally {
+    btnSave.disabled = false;
+    btnSave.textContent = textoOriginal;
   }
-
-  const { error } = await supabase.from("ventas").insert([venta]);
-
-  if (error) {
-    console.error(error);
-    return alert("Error al guardar la venta: " + error.message);
-  }
-
-  alert("✔ Venta registrada correctamente.");
 };
 
 /* =========================
@@ -494,7 +527,7 @@ function formatearFechaBonita(isoDate) {
   return `${d} ${meses[m - 1]} ${y}`;
 }
 
-function construirFormatoEntrega() {
+function construirFormatoEntrega(silencioso = false) {
   const plataforma = document.getElementById("plataforma").value;
   const idServicio = document.getElementById("servicio").value;
   const correo     = document.getElementById("correo").value.trim();
@@ -505,7 +538,7 @@ function construirFormatoEntrega() {
   const vence      = document.getElementById("vencimiento").value;
 
   if (!plataforma || !correo) {
-    alert("Completa al menos Plataforma y Correo para generar el formato.");
+    if (!silencioso) alert("Completa al menos Plataforma y Correo para generar el formato.");
     return null;
   }
 
@@ -570,12 +603,20 @@ ${reglas}
    ENTREGAR POR WHATSAPP / COPIAR
 ========================= */
 window.entregarWhatsApp = async () => {
-  const msg = construirFormatoEntrega();
-  if (!msg) return;
+  let msg = construirFormatoEntrega(true);
+  let tel = "";
 
-  const idCliente = document.getElementById("cliente").value;
-  const cliente   = todosLosClientes.find(c => c.id_cliente === idCliente);
-  const tel       = (cliente?.whatsapp || "").replace(/\D/g, "");
+  if (msg) {
+    const idCliente = document.getElementById("cliente").value;
+    const cliente   = todosLosClientes.find(c => c.id_cliente === idCliente);
+    tel = (cliente?.whatsapp || "").replace(/\D/g, "");
+  } else if (ultimaEntrega) {
+    msg = ultimaEntrega.msg;
+    tel = ultimaEntrega.tel;
+  } else {
+    alert("Completa al menos Plataforma y Correo para generar el formato.");
+    return;
+  }
 
   if (!tel) {
     try { await navigator.clipboard.writeText(msg); } catch {}
@@ -587,8 +628,11 @@ window.entregarWhatsApp = async () => {
 };
 
 window.copiarFormato = async () => {
-  const msg = construirFormatoEntrega();
-  if (!msg) return;
+  const msg = construirFormatoEntrega(true) || ultimaEntrega?.msg;
+  if (!msg) {
+    alert("Completa al menos Plataforma y Correo para generar el formato.");
+    return;
+  }
 
   try {
     await navigator.clipboard.writeText(msg);
