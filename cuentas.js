@@ -127,12 +127,34 @@ function getPlataforma(c) { return serviciosMap[c.id_servicio]?.plataforma || ""
 ========================= */
 function getClientes(c) {
   const correoNorm = getCorreo(c).toLowerCase();
-  const platNorm   = normalizar(getPlataforma(c));
+  const platRaw    = getPlataforma(c);
+  const platNorm   = normalizar(platRaw);
+  const raizCuenta = normalizar(platRaw.split(/[\s+]+/)[0]);
 
   return ventas.filter(v => {
     if (safe(v.usuario_correo).toLowerCase() !== correoNorm) return false;
     if (safe(v.id_servicio) === safe(c.id_servicio)) return true;
-    return platNorm && normalizar(v.plataforma) === platNorm;
+
+    const vPlatRaw  = safe(v.plataforma);
+    const vPlatNorm = normalizar(vPlatRaw);
+    const raizVenta = normalizar(vPlatRaw.split(/[\s+]+/)[0]);
+
+    if (platNorm && vPlatNorm) {
+      if (vPlatNorm === platNorm || vPlatNorm.includes(platNorm) || platNorm.includes(vPlatNorm)) {
+        return true;
+      }
+      if (raizCuenta.length >= 3 && raizCuenta === raizVenta) {
+        return true;
+      }
+    }
+
+    // Si la venta vieja no tiene plataforma guardada, solo la suma si ese correo no está repetido en otra cuenta
+    if (!vPlatNorm) {
+      const mismasCuentas = cuentas.filter(x => getCorreo(x).toLowerCase() === correoNorm);
+      return mismasCuentas.length === 1;
+    }
+
+    return false;
   });
 }
 
