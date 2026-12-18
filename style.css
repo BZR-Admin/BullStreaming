@@ -1,35 +1,43 @@
 /* =========================================================
-   STYLE RESPONSIVE FINAL
-   Objetivo: botones más cómodos, tarjetas limpias y buena vista móvil
+   BULL STREAMING — OBSIDIAN NEON UI
+   Minimalista, corporativo y con acentos neón refinados
 ========================================================= */
 
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 
 :root {
-  --bg-main: #050814;
-  --bg-card: rgba(15, 23, 42, 0.96);
-  --bg-card-soft: rgba(255, 255, 255, 0.06);
-  --bg-input: rgba(255, 255, 255, 0.075);
+  /* Fondos y superficies */
+  --bg-main: #06070c;
+  --bg-elevated: #0c0e18;
+  --bg-card: rgba(13, 16, 27, 0.86);
+  --bg-card-soft: rgba(255, 255, 255, 0.035);
+  --bg-input: rgba(255, 255, 255, 0.045);
 
-  --text-main: #ffffff;
-  --text-muted: rgba(255, 255, 255, 0.72);
+  /* Textos */
+  --text-main: #f8fafc;
+  --text-muted: rgba(226, 232, 240, 0.66);
 
-  --primary: #00c6ff;
-  --primary-dark: #0072ff;
+  /* Paleta principal: Azul eléctrico, Morado y Carmesí */
+  --primary: #38bdf8;
+  --primary-dark: #4f46e5;
   --purple: #a855f7;
-  --pink: #ec4899;
+  --pink: #f43f5e;
+  --crimson: #e11d48;
 
-  --red: #ff4d4d;
-  --yellow: #ffd60a;
-  --green: #2cff88;
+  /* Semáforo */
+  --red: #ff4d6d;
+  --yellow: #fbbf24;
+  --green: #10b981;
 
-  --border-soft: rgba(255, 255, 255, 0.14);
-  --shadow-soft: 0 12px 30px rgba(0, 0, 0, 0.32);
+  /* Bordes y sombras */
+  --border-soft: rgba(255, 255, 255, 0.085);
+  --border-glow: rgba(56, 189, 248, 0.45);
+  --shadow-soft: 0 14px 36px rgba(0, 0, 0, 0.45);
 
+  /* Radios y medidas */
   --radius-sm: 10px;
   --radius-md: 14px;
   --radius-lg: 18px;
-
   --touch: 44px;
 }
 
@@ -54,14 +62,18 @@ body {
   width: 100%;
   min-height: 100vh;
   overflow-x: hidden;
-  background:
-    radial-gradient(circle at top, rgba(0, 198, 255, 0.16), transparent 34%),
-    radial-gradient(circle at bottom left, rgba(168, 85, 247, 0.12), transparent 30%),
-    linear-gradient(180deg, #0b1220, var(--bg-main));
+  background-color: var(--bg-main);
+  background-image:
+    radial-gradient(circle at 12% 0%, rgba(79, 70, 229, 0.16), transparent 38%),
+    radial-gradient(circle at 88% 8%, rgba(56, 189, 248, 0.11), transparent 34%),
+    radial-gradient(circle at 50% 100%, rgba(225, 29, 72, 0.08), transparent 42%);
+  background-attachment: fixed;
   color: var(--text-main);
-  padding: clamp(12px, 2.5vw, 22px);
+  padding: clamp(14px, 2.5vw, 24px);
   font-size: clamp(14px, 1.8vw, 15px);
-  line-height: 1.45;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
 img,
@@ -76,27 +88,40 @@ video {
 }
 
 /* =========================================================
-   TITULOS Y TEXTOS
+   TIPOGRAFÍA Y ENCABEZADOS
 ========================================================= */
 
 h1,
 h2 {
   font-weight: 800;
-  letter-spacing: 0.3px;
-  margin-bottom: 18px;
+  letter-spacing: -0.025em;
+  margin-bottom: 16px;
   line-height: 1.15;
 }
 
 h1 {
-  font-size: clamp(26px, 5vw, 42px);
+  font-size: clamp(24px, 4.8vw, 36px);
+  background: linear-gradient(95deg, #ffffff 10%, var(--primary) 65%, var(--purple) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
 }
 
 h2 {
-  font-size: clamp(22px, 4vw, 30px);
+  font-size: clamp(20px, 3.8vw, 28px);
 }
 
 p {
   color: var(--text-muted);
+}
+
+.app-header {
+  text-align: center;
+  margin-bottom: 20px;
+  padding: 10px 0;
+}
+
+.app-header h1 {
+  font-size: clamp(24px, 5vw, 32px);
 }
 
 /* =========================================================
@@ -111,50 +136,71 @@ p {
 }
 
 .title {
-  font-size: clamp(30px, 7vw, 46px);
+  font-size: clamp(28px, 6.5vw, 44px);
   font-weight: 800;
+  letter-spacing: -0.03em;
   margin-bottom: 10px;
-  background: linear-gradient(90deg, var(--primary), var(--primary-dark));
+  background: linear-gradient(95deg, #fff 15%, var(--primary) 60%, var(--purple) 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
 
 .subtitle {
-  max-width: 720px;
+  max-width: 680px;
   margin: 0 auto 28px;
-  opacity: 0.75;
+  font-size: 14px;
+  color: var(--text-muted);
 }
 
-/* Grid de menú principal */
 .grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
   gap: 14px;
-  margin-bottom: 30px;
+  margin-bottom: 28px;
 }
 
-/* Tarjetas del menú */
 .menu-card {
   width: 100%;
-  padding: clamp(16px, 3vw, 22px);
+  cursor: pointer;
+  text-align: center;
+  padding: clamp(18px, 3vw, 24px);
   border-radius: var(--radius-lg);
-  background: var(--bg-card-soft);
+  background: var(--bg-card);
   border: 1px solid var(--border-soft);
   box-shadow: var(--shadow-soft);
+  backdrop-filter: blur(14px);
+  transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
 }
 
-/* Contenedor de registros/tarjetas */
+.menu-card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(56, 189, 248, 0.45);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.5), 0 0 22px rgba(56, 189, 248, 0.14);
+}
+
+.menu-card span {
+  font-size: 28px;
+  display: inline-block;
+}
+
+.menu-card h3 {
+  margin-top: 10px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
 #container {
   width: 100%;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
   gap: clamp(12px, 2vw, 18px);
-  margin-top: 20px;
-  padding: 8px 0 90px;
+  margin-top: 18px;
+  padding: 6px 0 96px;
 }
 
 /* =========================================================
-   BOTONES RESPONSIVE
+   BOTONES — FILO NEÓN SUTIL Y ACABADO CORPORATIVO
 ========================================================= */
 
 button,
@@ -162,7 +208,7 @@ button,
 input[type="button"],
 input[type="submit"] {
   min-height: var(--touch);
-  min-width: 112px;
+  min-width: 110px;
   max-width: 100%;
   display: inline-flex;
   align-items: center;
@@ -171,13 +217,14 @@ input[type="submit"] {
 
   padding: 11px 16px;
   border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(56, 189, 248, 0.42);
 
-  background: linear-gradient(135deg, var(--primary), var(--primary-dark));
-  color: white;
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.16), rgba(79, 70, 229, 0.28));
+  color: #ffffff;
 
-  font-size: 14px;
-  font-weight: 700;
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
   line-height: 1.15;
   text-align: center;
   text-decoration: none;
@@ -186,8 +233,8 @@ input[type="submit"] {
   user-select: none;
   -webkit-tap-highlight-color: transparent;
 
-  box-shadow: 0 0 16px rgba(0, 198, 255, 0.24);
-  transition: transform 0.22s ease, box-shadow 0.22s ease, filter 0.22s ease, opacity 0.22s ease;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 0 14px rgba(56, 189, 248, 0.12);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease, background 0.2s ease;
 }
 
 button:hover,
@@ -195,27 +242,25 @@ button:hover,
 input[type="button"]:hover,
 input[type="submit"]:hover {
   transform: translateY(-2px);
-  box-shadow: 0 0 26px rgba(0, 198, 255, 0.46);
-  filter: brightness(1.04);
+  border-color: rgba(56, 189, 248, 0.85);
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.26), rgba(79, 70, 229, 0.42));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 0 22px rgba(56, 189, 248, 0.28);
 }
 
 button:active,
 .btn:active,
 input[type="button"]:active,
 input[type="submit"]:active {
-  transform: translateY(0) scale(0.98);
+  transform: translateY(0) scale(0.985);
 }
 
 button:disabled,
-.btn:disabled,
-input[type="button"]:disabled,
-input[type="submit"]:disabled {
-  opacity: 0.55;
+.btn:disabled {
+  opacity: 0.5;
   cursor: not-allowed;
   transform: none;
 }
 
-/* Botones pequeños dentro de tarjetas: ya no quedan diminutos */
 .actions,
 .btn-grid {
   display: grid;
@@ -226,18 +271,26 @@ input[type="submit"]:disabled {
 
 .actions button,
 .btn-grid button,
-.card-actions button,
-.cliente-row button,
-.side-menu button {
+.card-actions button {
   width: 100%;
   min-width: 0;
-  min-height: 40px;
-  padding: 9px 10px;
+  min-height: 38px;
+  padding: 8px 10px;
   border-radius: 10px;
   font-size: 12.5px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: none;
 }
 
-/* Acciones de tarjeta */
+.actions button:hover,
+.btn-grid button:hover,
+.card-actions button:hover {
+  background: rgba(56, 189, 248, 0.12);
+  border-color: rgba(56, 189, 248, 0.55);
+  box-shadow: 0 0 14px rgba(56, 189, 248, 0.18);
+}
+
 .card-actions {
   display: flex;
   flex-wrap: wrap;
@@ -245,35 +298,56 @@ input[type="submit"]:disabled {
   padding: 10px 12px 0;
 }
 
-/* Botones activos */
 .activeVI {
   background: linear-gradient(135deg, var(--primary), var(--primary-dark)) !important;
-  border: 1px solid white !important;
+  border-color: rgba(255, 255, 255, 0.35) !important;
 }
 
 .activeVCP {
   background: linear-gradient(135deg, var(--purple), var(--pink)) !important;
-  border: 1px solid white !important;
+  border-color: rgba(255, 255, 255, 0.35) !important;
 }
 
 /* =========================================================
    FORMULARIOS, INPUTS Y SELECTS
 ========================================================= */
 
+.form {
+  max-width: 640px;
+  margin: 0 auto;
+  background: var(--bg-card);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-lg);
+  padding: clamp(16px, 4vw, 24px);
+  box-shadow: var(--shadow-soft);
+  backdrop-filter: blur(14px);
+}
+
+.form label {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: rgba(226, 232, 240, 0.5);
+  margin-top: 12px;
+  margin-bottom: 4px;
+}
+
 input,
 select,
 textarea {
   width: 100%;
   min-height: var(--touch);
-  padding: 12px 14px;
-  margin: 8px 0;
-  border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.18);
+  padding: 11px 14px;
+  margin: 6px 0;
+  border-radius: 11px;
+  border: 1px solid rgba(255, 255, 255, 0.11);
   background: var(--bg-input);
-  color: white;
+  color: var(--text-main);
   font-size: 14px;
   outline: none;
-  transition: border 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
 }
 
 textarea {
@@ -283,37 +357,32 @@ textarea {
 
 input::placeholder,
 textarea::placeholder {
-  color: rgba(255, 255, 255, 0.48);
+  color: rgba(226, 232, 240, 0.36);
 }
 
 input:focus,
 select:focus,
 textarea:focus {
   border-color: var(--primary);
-  box-shadow: 0 0 0 3px rgba(0, 198, 255, 0.15);
-  background: rgba(255, 255, 255, 0.095);
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.14);
+  background: rgba(255, 255, 255, 0.07);
 }
 
-select {
-  background-color: #0b1220;
-  color: white;
-}
-
+select,
 select option {
-  background: #0b1220;
-  color: white;
+  background-color: #0b0e18;
+  color: var(--text-main);
 }
 
-/* Toolbar o filtros */
 .toolbar,
 .filters,
 .form-row,
 .top-actions {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   flex-wrap: wrap;
-  margin-bottom: 15px;
+  margin-bottom: 16px;
 }
 
 .toolbar input,
@@ -323,21 +392,12 @@ select option {
 .form-row input,
 .form-row select,
 .top-actions input,
-.top-actions select {
-  flex: 1 1 180px;
-  margin: 0;
-}
-
-/* Compatibilidad si tu HTML usa style="display:flex" en barras superiores */
-div[style*="display:flex"] {
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
+.top-actions select,
 div[style*="display:flex"] > input,
 div[style*="display:flex"] > select {
   flex: 1 1 180px;
   min-width: 160px;
+  margin: 0;
 }
 
 /* =========================================================
@@ -346,26 +406,27 @@ div[style*="display:flex"] > select {
 
 .card {
   width: 100%;
-  margin: 0;
-  padding: 0;
   overflow: hidden;
   border-radius: var(--radius-lg);
   background: var(--bg-card);
-  color: white;
+  color: var(--text-main);
   border: 1px solid var(--border-soft);
   box-shadow: var(--shadow-soft);
-  backdrop-filter: blur(12px);
+  backdrop-filter: blur(14px);
   cursor: pointer;
-  animation: fadeUp 0.35s ease;
-  transition: transform 0.25s ease, border 0.25s ease, box-shadow 0.25s ease;
+  animation: fadeUp 0.3s ease;
+  transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
 }
 
 .card:hover {
-  transform: translateY(-4px);
-  border-color: rgba(0, 198, 255, 0.48);
-  box-shadow:
-    0 14px 32px rgba(0, 0, 0, 0.34),
-    0 0 20px rgba(0, 198, 255, 0.13);
+  transform: translateY(-3px);
+  border-color: rgba(56, 189, 248, 0.38);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.52), 0 0 18px rgba(56, 189, 248, 0.1);
+}
+
+.card.highlight {
+  border-color: var(--primary) !important;
+  box-shadow: 0 0 28px rgba(56, 189, 248, 0.38) !important;
 }
 
 .card-header {
@@ -373,180 +434,141 @@ div[style*="display:flex"] > select {
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
-  padding: 14px;
+  padding: 15px 16px;
 }
 
 .card-header h3 {
-  margin: 0 0 5px;
-  font-size: clamp(15px, 2.6vw, 17px);
-  line-height: 1.2;
+  margin: 0 0 6px;
+  font-size: clamp(15px, 2.5vw, 17px);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: #ffffff;
 }
 
 .card-header p {
   margin: 2px 0;
-  font-size: clamp(12px, 2.5vw, 13.5px);
-  line-height: 1.35;
+  font-size: 13px;
+  line-height: 1.4;
   color: var(--text-muted);
 }
 
-.card-content {
-  max-height: 0;
-  overflow: hidden;
-  transition: max-height 0.35s ease;
-}
-
-.card.active .card-content {
-  max-height: 700px;
-}
-
 .card-body {
-  padding: 12px 14px 14px;
-  background: rgba(5, 8, 20, 0.45);
+  padding: 14px 16px 16px;
+  background: rgba(6, 7, 12, 0.55);
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
 }
 
 .card-body hr {
   height: 1px;
   border: 0;
   background: rgba(255, 255, 255, 0.08);
-  margin: 10px 0;
+  margin: 12px 0;
+}
+
+.card-body h4 {
+  font-size: 11.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: rgba(226, 232, 240, 0.5);
+  margin-bottom: 8px;
 }
 
 .info-grid p {
   margin: 5px 0;
+  font-size: 13px;
 }
 
-/* Estados en tarjetas */
+/* Estados semáforo */
 .card.red,
 .card.yellow,
 .card.green {
-  border-left-width: 6px;
+  border-left-width: 4px;
 }
 
-.card.red {
-  border-left-color: var(--red);
-  box-shadow:
-    var(--shadow-soft),
-    0 0 18px rgba(255, 77, 77, 0.16);
-}
-
-.card.yellow {
-  border-left-color: var(--yellow);
-  box-shadow:
-    var(--shadow-soft),
-    0 0 18px rgba(255, 214, 10, 0.14);
-}
-
-.card.green {
-  border-left-color: var(--green);
-  box-shadow:
-    var(--shadow-soft),
-    0 0 18px rgba(44, 255, 136, 0.13);
-}
+.card.red    { border-left-color: var(--red); }
+.card.yellow { border-left-color: var(--yellow); }
+.card.green  { border-left-color: var(--green); }
 
 .status-badge {
-  min-width: 92px;
+  min-width: 88px;
   text-align: center;
-  font-size: 11.5px;
-  font-weight: 800;
-  padding: 7px 10px;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 5px 10px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
   color: white;
   white-space: nowrap;
 }
 
 .card.red .status-badge {
-  background: rgba(255, 77, 77, 0.14);
-  border-color: rgba(255, 77, 77, 0.32);
-  color: #ffd1d1;
+  background: rgba(255, 77, 109, 0.14);
+  border-color: rgba(255, 77, 109, 0.35);
+  color: #ffb3c1;
 }
 
 .card.yellow .status-badge {
-  background: rgba(255, 214, 10, 0.14);
-  border-color: rgba(255, 214, 10, 0.32);
-  color: #ffe88a;
+  background: rgba(251, 191, 36, 0.14);
+  border-color: rgba(251, 191, 36, 0.35);
+  color: #fde68a;
 }
 
 .card.green .status-badge {
-  background: rgba(44, 255, 136, 0.12);
-  border-color: rgba(44, 255, 136, 0.30);
-  color: #b8ffd7;
+  background: rgba(16, 185, 129, 0.14);
+  border-color: rgba(16, 185, 129, 0.35);
+  color: #a7f3d0;
 }
 
-/* Dots/indicadores */
 .dot,
 .status {
-  width: 11px;
-  height: 11px;
-  flex: 0 0 11px;
+  width: 10px;
+  height: 10px;
+  flex: 0 0 10px;
   border-radius: 50%;
   margin-top: 5px;
+  margin-left: auto;
 }
 
-.dot.red,
-.status.red,
-.status-red {
-  background: linear-gradient(135deg, #ff4d4d, #b30000);
-  color: white;
-}
+.dot.red, .status.red       { background: var(--red); box-shadow: 0 0 10px rgba(255, 77, 109, 0.6); }
+.dot.yellow, .status.yellow { background: var(--yellow); box-shadow: 0 0 10px rgba(251, 191, 36, 0.6); }
+.dot.green, .status.green   { background: var(--green); box-shadow: 0 0 10px rgba(16, 185, 129, 0.6); }
 
-.dot.yellow,
-.status.yellow,
-.status-yellow {
-  background: linear-gradient(135deg, #ffd60a, #ffb703);
-  color: #111827;
-}
+/* =========================================================
+   FILAS DE CLIENTES
+========================================================= */
 
-.dot.green,
-.status.green,
-.status-green {
-  background: linear-gradient(135deg, #00d26a, #007f3f);
-  color: white;
-}
-
-/* Filas */
-.row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  font-size: 13px;
-  margin: 6px 0;
-}
-
-/* ── Cliente row: info + botones compactos en una sola fila ── */
 .cliente-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  padding: 8px 0;
+  gap: 10px;
+  padding: 9px 0;
   border-bottom: 1px solid rgba(255, 255, 255, 0.06);
   flex-wrap: nowrap;
+}
+
+.cliente-row:last-child {
+  border-bottom: none;
 }
 
 .cliente-row span {
   flex: 1;
   font-size: 12.5px;
-  font-weight: 600;
-  color: rgba(255, 255, 255, 0.92);
+  font-weight: 500;
+  color: rgba(248, 250, 252, 0.88);
   line-height: 1.4;
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
   min-width: 0;
+  word-break: break-word;
 }
 
-/* Contenedor de botones — siempre en fila horizontal */
 .cliente-row > div {
   display: flex !important;
   flex-direction: row !important;
-  gap: 5px;
+  gap: 6px;
   flex-shrink: 0;
 }
 
-/* Botones pequeños y compactos */
 .cliente-row button {
   min-width: 0 !important;
   width: auto !important;
@@ -554,39 +576,38 @@ div[style*="display:flex"] > select {
   height: 28px !important;
   padding: 0 10px !important;
   font-size: 11px !important;
-  font-weight: 700 !important;
+  font-weight: 600 !important;
   border-radius: 7px !important;
-  line-height: 1 !important;
   box-shadow: none !important;
 }
 
 .cliente-row button:first-child {
-  background: linear-gradient(135deg, #ffd60a, #ffb703) !important;
-  color: #111 !important;
-  border: none !important;
+  background: rgba(251, 191, 36, 0.14) !important;
+  color: #fde68a !important;
+  border: 1px solid rgba(251, 191, 36, 0.35) !important;
 }
 
 .cliente-row button:last-child {
-  background: linear-gradient(135deg, #ff4d4d, #b30000) !important;
-  color: #fff !important;
-  border: none !important;
+  background: rgba(244, 63, 94, 0.14) !important;
+  color: #fda4af !important;
+  border: 1px solid rgba(244, 63, 94, 0.35) !important;
 }
 
 /* =========================================================
-   BOTONES FLOTANTES
+   BOTÓN FLOTANTE (FAB) Y MENÚ LATERAL
 ========================================================= */
 
 #fab,
 #floatBtn {
   position: fixed;
-  right: max(16px, env(safe-area-inset-right));
-  bottom: max(16px, env(safe-area-inset-bottom));
+  right: max(18px, env(safe-area-inset-right));
+  bottom: max(18px, env(safe-area-inset-bottom));
   z-index: 9999;
 
-  width: 60px;
-  height: 60px;
-  min-width: 60px;
-  min-height: 60px;
+  width: 56px;
+  height: 56px;
+  min-width: 56px;
+  min-height: 56px;
   padding: 0;
   border-radius: 50%;
 
@@ -594,158 +615,180 @@ div[style*="display:flex"] > select {
   align-items: center;
   justify-content: center;
 
-  font-size: 26px;
-  background: linear-gradient(135deg, var(--primary), var(--primary-dark));
-  border: 2px solid white;
-  color: white;
-  box-shadow: 0 0 22px rgba(0, 198, 255, 0.48);
+  font-size: 22px;
+  background: linear-gradient(135deg, var(--primary-dark), var(--purple));
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  color: #ffffff;
+  box-shadow: 0 8px 26px rgba(79, 70, 229, 0.45), 0 0 16px rgba(168, 85, 247, 0.35);
 }
 
 #fab:hover,
 #floatBtn:hover {
-  transform: translateY(-2px) scale(1.05);
+  transform: translateY(-2px) scale(1.06);
+  border-color: rgba(56, 189, 248, 0.75);
 }
-
-/* =========================================================
-   SIDE MENU
-========================================================= */
 
 .side-menu {
   position: fixed;
-  right: 16px;
-  bottom: 88px;
+  right: 18px;
+  bottom: 86px;
   z-index: 9998;
 
-  width: min(260px, calc(100vw - 32px));
+  width: min(250px, calc(100vw - 36px));
   display: none;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
 
-  padding: 12px;
+  padding: 10px;
   border-radius: 16px;
-  background: rgba(6, 8, 20, 0.97);
-  border: 1px solid rgba(168, 85, 247, 0.30);
-  backdrop-filter: blur(14px);
-  box-shadow:
-    var(--shadow-soft),
-    0 0 24px rgba(168, 85, 247, 0.15);
+  background: rgba(10, 12, 22, 0.96);
+  border: 1px solid rgba(168, 85, 247, 0.32);
+  backdrop-filter: blur(18px);
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.65), 0 0 22px rgba(168, 85, 247, 0.14);
 }
 
-/* Botones del menú lateral — estilo propio, distinto al resto */
 .side-menu button {
-  background: rgba(255, 255, 255, 0.05) !important;
-  border: 1px solid rgba(168, 85, 247, 0.25) !important;
-  color: rgba(255, 255, 255, 0.82) !important;
+  width: 100%;
+  min-width: 0;
+  min-height: 40px !important;
+  padding: 9px 14px !important;
+  background: rgba(255, 255, 255, 0.03) !important;
+  border: 1px solid transparent !important;
+  color: rgba(248, 250, 252, 0.82) !important;
   box-shadow: none !important;
   font-size: 13.5px !important;
-  font-weight: 600 !important;
-  letter-spacing: 0.01em;
+  font-weight: 500 !important;
   border-radius: 10px !important;
-  min-height: 42px !important;
-  padding: 10px 14px !important;
-  text-align: left !important;
   justify-content: flex-start !important;
-  transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.18s ease !important;
+  text-align: left !important;
 }
 
 .side-menu button:hover {
-  background: rgba(168, 85, 247, 0.18) !important;
-  border-color: rgba(168, 85, 247, 0.55) !important;
-  color: white !important;
+  background: rgba(168, 85, 247, 0.15) !important;
+  border-color: rgba(168, 85, 247, 0.45) !important;
+  color: #ffffff !important;
   transform: translateX(-3px) !important;
-  box-shadow: 0 0 12px rgba(168, 85, 247, 0.2) !important;
-  filter: none !important;
 }
 
 /* =========================================================
-   MODAL / PARSER
+   MODALES (<dialog>)
 ========================================================= */
 
-#parserBox {
-  position: fixed;
-  top: 50%;
-  left: 50%;
-  z-index: 10000;
+dialog::backdrop {
+  background: rgba(3, 5, 12, 0.75);
+  backdrop-filter: blur(6px);
+}
 
-  width: min(92vw, 540px);
+dialog,
+dialog.app-modal,
+#modalAgregarCliente {
+  position: fixed !important;
+  inset: unset !important;
+  top: 50% !important;
+  left: 50% !important;
+  transform: translate(-50%, -50%) !important;
+  margin: 0 !important;
+
+  width: min(92vw, 430px);
   max-height: 88vh;
   overflow-y: auto;
 
-  transform: translate(-50%, -50%);
-  padding: clamp(16px, 4vw, 22px);
+  padding: clamp(18px, 4vw, 24px);
   border-radius: 18px;
-  background: rgba(10, 12, 25, 0.96);
-  border: 1px solid rgba(255, 255, 255, 0.20);
-  backdrop-filter: blur(15px);
-  box-shadow: var(--shadow-soft);
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+
+  background: rgba(11, 14, 24, 0.98) !important;
+  color: #ffffff !important;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.7), 0 0 24px rgba(79, 70, 229, 0.16);
+}
+
+dialog h2,
+dialog h3 {
+  font-size: 17px;
+  font-weight: 800;
+  margin-bottom: 14px;
+  background: linear-gradient(95deg, #fff 15%, var(--primary) 80%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+dialog label {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: rgba(226, 232, 240, 0.48);
+  margin-top: 12px;
+  margin-bottom: 4px;
+}
+
+dialog input,
+dialog select,
+dialog textarea {
+  background: rgba(255, 255, 255, 0.055) !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  border-radius: 10px;
+  width: 100%;
+  margin: 4px 0 0;
+}
+
+dialog input:focus,
+dialog select:focus {
+  border-color: var(--primary) !important;
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.15) !important;
+}
+
+dialog .btn-grid {
+  margin-top: 18px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+dialog .btn-grid button[type="submit"] {
+  background: linear-gradient(135deg, var(--primary), var(--primary-dark)) !important;
+  border: none !important;
+  color: #ffffff !important;
+}
+
+dialog .btn-grid button[type="button"] {
+  background: rgba(255, 255, 255, 0.06) !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  color: rgba(248, 250, 252, 0.85) !important;
+  box-shadow: none !important;
 }
 
 /* =========================================================
-   LOADER
+   LOADER Y ANIMACIONES
 ========================================================= */
 
 .loader {
-  width: 45px;
-  height: 45px;
-  margin: 20px auto;
-  border: 4px solid rgba(255, 255, 255, 0.15);
-  border-top: 4px solid var(--primary);
+  width: 40px;
+  height: 40px;
+  margin: 24px auto;
+  border: 3px solid rgba(255, 255, 255, 0.1);
+  border-top: 3px solid var(--primary);
   border-radius: 50%;
-  animation: spin 1s linear infinite;
+  animation: spin 0.85s linear infinite;
 }
 
-/* =========================================================
-   ANIMACIONES
-========================================================= */
-
 @keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
+  to { transform: rotate(360deg); }
 }
 
 @keyframes fadeUp {
-  from {
-    opacity: 0;
-    transform: translateY(18px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0); }
 }
 
 /* =========================================================
-   RESPONSIVE TABLET
-========================================================= */
-
-@media (max-width: 1024px) {
-  #container {
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
-  }
-
-  .grid {
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
-  }
-}
-
-/* =========================================================
-   RESPONSIVE CELULAR
+   RESPONSIVE MÓVIL
 ========================================================= */
 
 @media (max-width: 768px) {
-  body {
-    padding: 12px;
-  }
-
-  .container {
-    padding: 24px 6px;
-  }
-
-  .subtitle {
-    margin-bottom: 20px;
-  }
+  body { padding: 12px; }
 
   .grid,
   #container {
@@ -765,34 +808,13 @@ div[style*="display:flex"] > select {
 
   .toolbar input,
   .toolbar select,
-  .filters input,
-  .filters select,
-  .form-row input,
-  .form-row select,
-  .top-actions input,
-  .top-actions select,
   div[style*="display:flex"] > input,
   div[style*="display:flex"] > select {
     width: 100%;
     min-width: 0;
-    flex: 1 1 auto;
-  }
-
-  button:not(#fab):not(#floatBtn):not(.cliente-row button),
-  .btn {
-    width: 100%;
-    min-height: 46px;
-    padding: 13px 14px;
-    font-size: 15px;
-    border-radius: 12px;
-  }
-
-  .card {
-    border-radius: 16px;
   }
 
   .card-header {
-    padding: 14px;
     flex-direction: column;
     align-items: stretch;
   }
@@ -805,347 +827,31 @@ div[style*="display:flex"] > select {
   .actions,
   .btn-grid {
     grid-template-columns: 1fr;
-    gap: 9px;
   }
 
-  .card-actions {
-    flex-direction: column;
-    padding: 10px 14px 0;
-  }
-
-  .row {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 6px;
-    font-size: 13.5px;
-  }
-
-  /* cliente-row NO se apila — mantiene fila horizontal siempre */
   .cliente-row {
     flex-direction: row !important;
     align-items: center !important;
     flex-wrap: nowrap !important;
-    font-size: 13px;
   }
 
-  .cliente-row > div {
-    flex-direction: row !important;
-  }
-
-  .cliente-row button {
-    width: auto !important;
-    min-height: 28px !important;
-    height: 28px !important;
-  }
-
-  #fab,
-  #floatBtn {
-    width: 56px;
-    height: 56px;
-    min-width: 56px;
-    min-height: 56px;
-    font-size: 24px;
-    right: 14px;
-    bottom: 14px;
-  }
-
-  .side-menu {
-    right: 12px;
-    bottom: 82px;
-    width: calc(100vw - 24px);
+  .menu-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    height: 116px;
   }
 }
-
-/* =========================================================
-   RESPONSIVE CELULAR PEQUEÑO
-========================================================= */
 
 @media (max-width: 420px) {
-  body {
-    padding: 10px;
-  }
-
-  input,
-  select,
-  textarea {
-    font-size: 14px;
-    padding: 12px;
-  }
-
-  .card-header,
-  .card-body {
-    padding: 12px;
-  }
-
-  button:not(#fab):not(#floatBtn),
-  .btn {
-    font-size: 14px;
-    min-height: 44px;
-  }
-
-  .actions button,
-  .btn-grid button,
-  .card-actions button,
-  .cliente-row button {
-    font-size: 12.5px;
-    padding: 10px;
-  }
+  body { padding: 10px; }
+  dialog .btn-grid { grid-template-columns: 1fr; }
 }
-
-/* =========================================================
-   MENOS ANIMACIÓN SI EL USUARIO LO PREFIERE
-========================================================= */
 
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
+  *, *::before, *::after {
     animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    scroll-behavior: auto !important;
     transition-duration: 0.01ms !important;
-  }
-}
-
-
-/* =========================
-   FIX MODAL + CLIENT BUTTONS
-========================= */
-
-/* MODAL RESPONSIVE */
-#modalAgregarCliente, dialog#modalAgregarCliente {
-  width: min(92vw, 420px);
-  max-width: 420px;
-  border-radius: 16px;
-  padding: 18px;
-  background: rgba(10, 12, 25, 0.98);
-  color: #fff;
-  border: 1px solid rgba(255,255,255,0.2);
-}
-
-/* inputs inside modal (fix white-on-white issues) */
-#modalAgregarCliente input,
-#modalAgregarCliente select,
-#modalAgregarCliente textarea,
-dialog#modalAgregarCliente input,
-dialog#modalAgregarCliente select,
-dialog#modalAgregarCliente textarea {
-  background: rgba(255,255,255,0.08) !important;
-  color: #fff !important;
-}
-
-/* placeholder fix */
-#modalAgregarCliente input::placeholder {
-  color: rgba(255,255,255,0.5);
-}
-
-/* CLIENTE ROW BUTTON FIX */
-.cliente-row {
-  gap: 10px;
-  align-items: center;
-}
-
-.cliente-row button {
-  min-width: 70px;
-  padding: 7px 10px;
-  font-size: 11.5px;
-  border-radius: 8px;
-}
-
-/* EDIT button (first) */
-.cliente-row button:first-child {
-  background: linear-gradient(135deg, #ffd60a, #ffb703) !important;
-  color: #111 !important;
-  border: none;
-}
-
-/* DELETE button (last) */
-.cliente-row button:last-child {
-  background: linear-gradient(135deg, #ff4d4d, #b30000) !important;
-  color: #fff !important;
-  border: none;
-}
-
-/* mobile improvement */
-@media (max-width: 768px) {
-  #modalAgregarCliente, dialog#modalAgregarCliente {
-    width: 94vw;
-    padding: 14px;
-  }
-
-  .cliente-row button {
-    width: 100%;
-  }
-}
-
-.app-header{
-  text-align:center;
-  margin-bottom: 18px;
-  padding: 10px 0;
-}
-
-.app-header h1{
-  font-size: 26px;
-  font-weight: 800;
-  background: linear-gradient(90deg, #00c6ff, #0072ff);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-}
-
-.menu-card{
-  cursor:pointer;
-  text-align:center;
-  transition:0.2s ease;
-  padding: 22px;
-  border-radius: 18px;
-  background: rgba(255,255,255,0.06);
-  border: 1px solid rgba(255,255,255,0.1);
-  backdrop-filter: blur(10px);
-}
-
-.menu-card:hover{
-  transform: translateY(-4px);
-  box-shadow: 0 10px 25px rgba(0,198,255,0.2);
-}
-
-.menu-card span{
-  font-size: 28px;
-}
-
-.menu-card h3{
-  margin-top: 10px;
-  font-size: 14px;
-}
-
-@media (max-width: 768px){
-  .menu-card{
-    display:flex;
-    flex-direction: column;
-    justify-content:center;
-    align-items:center;
-    height: 120px;
-  }
-}
-body{
-  -webkit-font-smoothing: antialiased;
-  text-rendering: optimizeLegibility;
-}
-
-/* =========================================================
-   DIALOG / APP-MODAL — centrado y con fondo oscuro correcto
-========================================================= */
-
-dialog::backdrop {
-  background: rgba(0, 0, 0, 0.65);
-  backdrop-filter: blur(4px);
-}
-
-dialog,
-dialog.app-modal {
-  position: fixed !important;
-  inset: unset !important;
-  top: 50% !important;
-  left: 50% !important;
-  transform: translate(-50%, -50%) !important;
-  margin: 0 !important;
-
-  width: min(92vw, 420px);
-  max-height: 88vh;
-  overflow-y: auto;
-
-  padding: clamp(16px, 4vw, 22px);
-  border-radius: 18px;
-  border: 1px solid rgba(255, 255, 255, 0.18) !important;
-
-  background: rgba(10, 12, 25, 0.98) !important;
-  color: #ffffff !important;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255,255,255,0.08);
-  backdrop-filter: blur(16px);
-}
-
-dialog h2,
-dialog.app-modal h2 {
-  font-size: 17px;
-  font-weight: 800;
-  color: #ffffff;
-  margin-bottom: 16px;
-  background: linear-gradient(90deg, var(--primary), var(--primary-dark));
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-}
-
-dialog label,
-dialog.app-modal label {
-  display: block;
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: rgba(255, 255, 255, 0.45);
-  margin-top: 12px;
-  margin-bottom: 4px;
-}
-
-dialog input,
-dialog select,
-dialog textarea,
-dialog.app-modal input,
-dialog.app-modal select,
-dialog.app-modal textarea {
-  background: rgba(255, 255, 255, 0.08) !important;
-  color: #ffffff !important;
-  border: 1px solid rgba(255, 255, 255, 0.18) !important;
-  border-radius: 10px;
-  width: 100%;
-  margin: 4px 0 0;
-}
-
-dialog input::placeholder,
-dialog.app-modal input::placeholder {
-  color: rgba(255, 255, 255, 0.38);
-}
-
-dialog input:focus,
-dialog select:focus,
-dialog.app-modal input:focus,
-dialog.app-modal select:focus {
-  border-color: var(--primary) !important;
-  box-shadow: 0 0 0 3px rgba(0, 198, 255, 0.15) !important;
-  outline: none;
-}
-
-dialog select option,
-dialog.app-modal select option {
-  background: #0b1220;
-  color: white;
-}
-
-dialog .btn-grid,
-dialog.app-modal .btn-grid {
-  margin-top: 18px;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-}
-
-dialog .btn-grid button[type="submit"],
-dialog.app-modal .btn-grid button[type="submit"] {
-  background: linear-gradient(135deg, var(--primary), var(--primary-dark)) !important;
-  border: none !important;
-  color: white !important;
-}
-
-dialog .btn-grid button[type="button"],
-dialog.app-modal .btn-grid button[type="button"] {
-  background: rgba(255, 255, 255, 0.07) !important;
-  border: 1px solid rgba(255, 255, 255, 0.18) !important;
-  color: rgba(255, 255, 255, 0.75) !important;
-  box-shadow: none !important;
-}
-
-@media (max-width: 420px) {
-  dialog .btn-grid,
-  dialog.app-modal .btn-grid {
-    grid-template-columns: 1fr;
   }
 }
