@@ -53,7 +53,12 @@ function normalizar(str) {
 
 function parseDate(v) {
   if (!v) return null;
-  const d = new Date(v);
+  const text = String(v).trim();
+  if (/^\d{4}-\d{2}-\d{2}/.test(text)) {
+    const [y, m, d] = text.substring(0, 10).split("-").map(Number);
+    return new Date(y, m - 1, d);
+  }
+  const d = new Date(text);
   return isNaN(d.getTime()) ? null : d;
 }
 
@@ -63,9 +68,8 @@ function diffDays(v) {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
   d.setHours(0, 0, 0, 0);
-  return Math.ceil((d - today) / 86400000);
+  return Math.round((d - today) / 86400000);
 }
-
 function colorByDate(v) {
   const d = diffDays(v);
   if (d <= 0) return "red";
@@ -786,8 +790,15 @@ function applyView() {
   if (platform) data = data.filter(c => getPlataforma(c) === platform);
 
   const sort = document.getElementById("sortBy")?.value;
+  if (sort === "recientes") {
+    data.sort((a, b) => {
+      const da = new Date(a.created_at || a.fecha_compra || 0).getTime();
+      const db = new Date(b.created_at || b.fecha_compra || 0).getTime();
+      return db - da;
+    });
+  }
   if (sort === "fecha_vencimiento") {
-    data.sort((a, b) => new Date(a.fecha_vencimiento) - new Date(b.fecha_vencimiento));
+    data.sort((a, b) => (parseDate(a.fecha_vencimiento)?.getTime() || 0) - (parseDate(b.fecha_vencimiento)?.getTime() || 0));
   }
   if (sort === "disponibilidad") {
     data.sort((a, b) => getDisponibilidad(b).free - getDisponibilidad(a).free);
