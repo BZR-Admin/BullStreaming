@@ -127,10 +127,13 @@ function getPlataforma(c) { return serviciosMap[c.id_servicio]?.plataforma || ""
 ========================= */
 function getClientes(c) {
   const correoNorm = getCorreo(c).toLowerCase();
-  return ventas.filter(v =>
-    safe(v.usuario_correo).toLowerCase() === correoNorm &&
-    safe(v.id_servicio) === safe(c.id_servicio)
-  );
+  const platNorm   = normalizar(getPlataforma(c));
+
+  return ventas.filter(v => {
+    if (safe(v.usuario_correo).toLowerCase() !== correoNorm) return false;
+    if (safe(v.id_servicio) === safe(c.id_servicio)) return true;
+    return platNorm && normalizar(v.plataforma) === platNorm;
+  });
 }
 
 function getDisponibilidad(c) {
