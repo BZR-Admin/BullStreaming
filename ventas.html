@@ -1,21 +1,20 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
- <!-- 1. Manifest -->
-<link rel="manifest" href="./manifest.json" />
-<link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png" />
-<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
-<link rel="apple-touch-icon" href="./icon-192.png" />
-<meta name="theme-color" content="#00c6ff" />
-<script>
-  if ("serviceWorker" in navigator) {
-    window.addEventListener("load", () => {
-      navigator.serviceWorker.register("./sw.js")
-        .then(() => console.log("SW registrado ✓"))
-        .catch(e => console.warn("SW error:", e));
-    });
-  }
-</script>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <meta name="theme-color" content="#00c6ff" />
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js")
+          .then(() => console.log("SW registrado ✓"))
+          .catch(e => console.warn("SW error:", e));
+      });
+    }
+  </script>
 
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -69,12 +68,44 @@
     .form-card .grid { gap: 12px; margin-bottom: 0; }
     .form-card hr { border: none; border-top: 1px solid rgba(255,255,255,0.08); margin: 18px 0 16px; }
 
+    .action-buttons {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .action-buttons-secondary {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
     .btn-save {
-      width: 100%; font-size: 15px;
+      width: 100%; font-size: 14.5px;
       background: linear-gradient(135deg, var(--primary), var(--primary-dark));
       border: none; border-radius: 12px;
     }
     .btn-save.vcp-mode { background: linear-gradient(135deg, var(--purple), var(--pink)); box-shadow: 0 0 20px rgba(168,85,247,0.3); }
+
+    .btn-deliver {
+      width: 100%; font-size: 14.5px;
+      background: linear-gradient(135deg, #25D366, #128C7E);
+      border: none; border-radius: 12px;
+      box-shadow: 0 0 16px rgba(37, 211, 102, 0.25);
+    }
+    .btn-secondary-action {
+      width: 100%; font-size: 13px;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 12px;
+      color: rgba(255,255,255,0.85);
+      box-shadow: none;
+    }
+    .btn-secondary-action:hover {
+      background: rgba(255,255,255,0.12);
+      transform: none;
+      box-shadow: none;
+    }
 
     #fieldProveedor { display: none; }
 
@@ -87,60 +118,25 @@
     }
     .mode-badge.vcp { background: rgba(168,85,247,0.15); color: var(--purple); border-color: rgba(168,85,247,0.3); -webkit-text-fill-color: var(--purple); }
 
-    /* ── BUSCADOR DE CLIENTE ── */
-    .cliente-search-wrap {
-      position: relative;
-    }
-    .cliente-search-wrap input {
-      width: 100%;
-      box-sizing: border-box;
-    }
+    .cliente-search-wrap { position: relative; }
+    .cliente-search-wrap input { width: 100%; box-sizing: border-box; }
     .cliente-dropdown {
-      display: none;
-      position: absolute;
-      top: calc(100% + 4px);
-      left: 0; right: 0;
-      background: rgba(10, 12, 28, 0.98);
-      border: 1px solid rgba(0,198,255,0.25);
-      border-radius: 12px;
-      max-height: 220px;
-      overflow-y: auto;
-      z-index: 500;
-      box-shadow: 0 8px 24px rgba(0,0,0,0.5);
-      backdrop-filter: blur(12px);
+      display: none; position: absolute; top: calc(100% + 4px); left: 0; right: 0;
+      background: rgba(10, 12, 28, 0.98); border: 1px solid rgba(0,198,255,0.25);
+      border-radius: 12px; max-height: 220px; overflow-y: auto; z-index: 500;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.5); backdrop-filter: blur(12px);
     }
     .cliente-dropdown.open { display: block; }
     .cliente-option {
-      padding: 10px 14px;
-      font-size: 13.5px;
-      font-weight: 500;
-      color: rgba(255,255,255,0.82);
-      cursor: pointer;
-      border-bottom: 1px solid rgba(255,255,255,0.05);
-      transition: background 0.15s;
+      padding: 10px 14px; font-size: 13.5px; font-weight: 500;
+      color: rgba(255,255,255,0.82); cursor: pointer;
+      border-bottom: 1px solid rgba(255,255,255,0.05); transition: background 0.15s;
     }
     .cliente-option:last-child { border-bottom: none; }
-    .cliente-option:hover, .cliente-option.focused {
-      background: rgba(0,198,255,0.12);
-      color: white;
-    }
-    .cliente-option mark {
-      background: transparent;
-      color: var(--primary);
-      font-weight: 700;
-    }
-    .cliente-empty {
-      padding: 12px 14px;
-      font-size: 13px;
-      color: rgba(255,255,255,0.3);
-      text-align: center;
-    }
-    /* input con cliente seleccionado */
-    #clienteSearch.selected {
-      color: white;
-      border-color: rgba(0,198,255,0.4);
-    }
-    /* campo oculto que guarda el id real */
+    .cliente-option:hover, .cliente-option.focused { background: rgba(0,198,255,0.12); color: white; }
+    .cliente-option mark { background: transparent; color: var(--primary); font-weight: 700; }
+    .cliente-empty { padding: 12px 14px; font-size: 13px; color: rgba(255,255,255,0.3); text-align: center; }
+    #clienteSearch.selected { color: white; border-color: rgba(0,198,255,0.4); }
     #cliente { display: none; }
 
     #parserOverlay {
@@ -168,7 +164,9 @@
     .parser-actions .btn-detect { background: linear-gradient(135deg, var(--primary), var(--primary-dark)); border-color: transparent; box-shadow: 0 0 16px rgba(0,198,255,0.25); }
     .parser-actions .btn-detect:hover { opacity: 0.9; }
     body.modal-open { overflow: hidden; }
-    @media (max-width: 420px) { .parser-actions { grid-template-columns: 1fr; } }
+    @media (max-width: 420px) {
+      .parser-actions, .action-buttons { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
 <body>
@@ -202,17 +200,10 @@
 
     <div>
       <label>Cliente</label>
-      <!-- Buscador visible -->
       <div class="cliente-search-wrap">
-        <input
-          id="clienteSearch"
-          type="text"
-          placeholder="Buscar cliente..."
-          autocomplete="off"
-        />
+        <input id="clienteSearch" type="text" placeholder="Buscar cliente..." autocomplete="off" />
         <div id="clienteDropdown" class="cliente-dropdown"></div>
       </div>
-      <!-- Campo oculto con el id_cliente seleccionado -->
       <input id="cliente" type="hidden" />
     </div>
 
@@ -232,8 +223,23 @@
     </div>
 
     <div>
-      <label>Perfil</label>
-      <input id="perfil" placeholder="Perfil asignado" />
+      <label>Contraseña (para formato)</label>
+      <input id="contrasena" type="text" placeholder="Clave de acceso" autocomplete="off" />
+    </div>
+
+    <div>
+      <label>Perfil / Proyecto</label>
+      <input id="perfil" placeholder="Perfil asignado (opcional)" autocomplete="off" />
+    </div>
+
+    <div>
+      <label>PIN (opcional)</label>
+      <input id="pin" type="text" placeholder="Ej: 1234" autocomplete="off" />
+    </div>
+
+    <div>
+      <label>ID (solo formato, opcional)</label>
+      <input id="idFormato" type="text" placeholder="Ej: B2D416E99F" autocomplete="off" />
     </div>
 
     <div>
@@ -253,7 +259,14 @@
 
   </div>
   <hr />
-  <button id="btnSave" class="btn-save" onclick="saveVenta()">💾 Guardar Venta</button>
+  <div class="action-buttons">
+    <button id="btnSave" class="btn-save" type="button" onclick="saveVenta()">💾 Guardar</button>
+    <button id="btnDeliver" class="btn-deliver" type="button" onclick="entregarWhatsApp()">📲 Entregar</button>
+  </div>
+  <div class="action-buttons-secondary">
+    <button type="button" class="btn-secondary-action" onclick="copiarFormato()">📋 Copiar formato</button>
+    <button type="button" class="btn-secondary-action" onclick="limpiar()">🧹 Limpiar</button>
+  </div>
 </div>
 
 <div id="parserOverlay">
@@ -261,10 +274,10 @@
     <h3>📋 Insertar texto de cuenta</h3>
     <textarea id="texto" placeholder="Pega aquí el texto de la cuenta..." rows="6"></textarea>
     <div class="parser-actions">
-      <button onclick="pasteText()">📋 Pegar</button>
-      <button onclick="clearText()">🧹 Limpiar</button>
-      <button class="btn-detect" onclick="parseText()">🔍 Detectar datos</button>
-      <button onclick="toggleParser()">✕ Cerrar</button>
+      <button type="button" onclick="pasteText()">📋 Pegar</button>
+      <button type="button" onclick="clearText()">🧹 Limpiar</button>
+      <button type="button" class="btn-detect" onclick="parseText()">🔍 Detectar datos</button>
+      <button type="button" onclick="toggleParser()">✕ Cerrar</button>
     </div>
   </div>
 </div>
@@ -272,7 +285,6 @@
 <script type="module" src="ventas.js"></script>
 
 <script>
-  // FAB
   const fab  = document.getElementById("fab");
   const menu = document.getElementById("sideMenu");
   fab.onclick = () => menu.style.display = menu.style.display === "flex" ? "none" : "flex";
@@ -280,7 +292,6 @@
     if (!menu.contains(e.target) && !fab.contains(e.target)) menu.style.display = "none";
   });
 
-  // PARSER
   const parserOverlay = document.getElementById("parserOverlay");
   window.toggleParser = () => {
     parserOverlay.classList.toggle("open");
