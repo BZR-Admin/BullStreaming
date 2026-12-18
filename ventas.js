@@ -117,7 +117,6 @@ function setupClienteSearch() {
       dropdown.classList.remove("open");
     }
   });
-}
 
 window.setClienteById = (id) => {
   const c = todosLosClientes.find(x => x.id_cliente === id);
