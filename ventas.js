@@ -65,7 +65,7 @@ function setupClienteSearch() {
 
       dropdown.innerHTML = lista.map(c => {
         const nombreSeguro = String(c.nombre || "");
-        const nombreAttr = nombreSeguro.replaceAll('"', """);
+        const nombreAttr = nombreSeguro.replaceAll('"', '');
         const nombreHtml = re ? nombreSeguro.replace(re, "<mark>$1</mark>") : nombreSeguro;
         return `<div class="cliente-option" data-id="${c.id_cliente}" data-nombre="${nombreAttr}">${nombreHtml}</div>`;
       }).join("");
@@ -78,6 +78,7 @@ function setupClienteSearch() {
       });
     }
     dropdown.classList.add("open");
+  }
   }
   function seleccionarCliente(id, nombre) {
     hidden.value = id;
