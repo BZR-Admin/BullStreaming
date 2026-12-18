@@ -20,7 +20,6 @@
   <title>Nueva Compra | Bull Streaming</title>
   <link rel="stylesheet" href="style.css" />
   <style>
-    /* Separador de sección */
     .section-divider {
       display: flex;
       align-items: center;
@@ -43,7 +42,6 @@
       background: rgba(255,255,255,0.08);
     }
 
-    /* Campo de link — más pequeño y readonly */
     #linkBoot {
       font-size: 12px;
       color: rgba(255,255,255,0.45);
@@ -56,7 +54,6 @@
       box-shadow: none;
     }
 
-    /* Badge "opcional" */
     .label-optional {
       display: flex;
       align-items: center;
@@ -72,14 +69,16 @@
       border-radius: 4px;
       padding: 1px 6px;
     }
+    #btnSaveCompra:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
   </style>
 </head>
 <body>
 
-<!-- BOTÓN MENÚ -->
 <button id="fab" type="button">☰</button>
 
-<!-- MENÚ -->
 <nav id="sideMenu" class="side-menu">
   <button type="button" onclick="location.href='index.html'">🏠 Inicio</button>
   <button type="button" onclick="location.href='ventas.html'">🛒 Ventas</button>
@@ -96,7 +95,6 @@
 
 <div class="form">
 
-  <!-- ── CUENTA ── -->
   <div class="section-divider"><span>Cuenta</span></div>
 
   <label for="plataforma">Plataforma</label>
@@ -117,10 +115,12 @@
   <label for="correo">Correo / Usuario</label>
   <input id="correo" type="email" placeholder="ejemplo@correo.com" autocomplete="off" />
 
+  <label for="contrasena">Contraseña</label>
+  <input id="contrasena" type="text" placeholder="Clave de la cuenta" autocomplete="off" />
+
   <label for="vencimiento">Fecha de vencimiento</label>
   <input id="vencimiento" type="date" />
 
-  <!-- ── BOOT ── -->
   <div class="section-divider"><span>Boot de códigos</span></div>
 
   <label for="boot" class="label-optional">Boot</label>
@@ -134,7 +134,7 @@
   <label for="idBoot" class="label-optional">ID en el boot</label>
   <input id="idBoot" type="text" placeholder="Código que colocas en el boot" autocomplete="off" />
 
-  <button onclick="saveCompra()" style="margin-top:20px;">Guardar compra</button>
+  <button id="btnSaveCompra" type="button" onclick="saveCompra()" style="margin-top:20px;">💾 Guardar compra</button>
 
 </div>
 
