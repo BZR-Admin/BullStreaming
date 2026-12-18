@@ -56,17 +56,18 @@ function setupClienteSearch() {
   const hidden   = document.getElementById("cliente");
   if (!input || !dropdown || !hidden) return;
 
-  function renderOpciones(lista, query) {
+ function renderOpciones(lista, query) {
     if (!lista.length) {
       dropdown.innerHTML = `<div class="cliente-empty">Sin resultados</div>`;
     } else {
+      const qEscapada = query ? query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") : "";
+      const re = qEscapada ? new RegExp("(" + qEscapada + ")", "gi") : null;
+
       dropdown.innerHTML = lista.map(c => {
         const nombreSeguro = String(c.nombre || "");
-        const re = query
-          ? new RegExp(`(${query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})`, "gi")
-          : null;
+        const nombreAttr = nombreSeguro.replaceAll('"', """);
         const nombreHtml = re ? nombreSeguro.replace(re, "<mark>$1</mark>") : nombreSeguro;
-        return `<div class="cliente-option" data-id="${c.id_cliente}" data-nombre="${nombreSeguro.replace(/"/g, """)}">${nombreHtml}</div>`;
+        return `<div class="cliente-option" data-id="${c.id_cliente}" data-nombre="${nombreAttr}">${nombreHtml}</div>`;
       }).join("");
 
       dropdown.querySelectorAll(".cliente-option").forEach(el => {
@@ -78,7 +79,6 @@ function setupClienteSearch() {
     }
     dropdown.classList.add("open");
   }
-
   function seleccionarCliente(id, nombre) {
     hidden.value = id;
     input.value  = nombre;
