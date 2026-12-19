@@ -409,18 +409,35 @@ Perfil: ${safe(venta.perfil)}
 };
 
 // ===================== RENOVAR =====================
-window.renovar = async (id) => {
-  const nueva = prompt("Nueva fecha (YYYY-MM-DD)");
-  if (!nueva) return;
+// ===================== RENOVAR (CON CALENDARIO) =====================
+window.renovar = (id) => {
+  const venta = getVentaById(id);
+  if (!venta) return;
 
-  await supabase
+  document.getElementById("renovarVentaId").value = id;
+  document.getElementById("renovarFecha").value   = formatDate(venta.fecha_vencimiento) || "";
+  document.getElementById("modalRenovar").showModal();
+};
+
+document.getElementById("formRenovar")?.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const id    = document.getElementById("renovarVentaId").value;
+  const nueva = document.getElementById("renovarFecha").value;
+  if (!id || !nueva) return;
+
+  const { error } = await supabase
     .from("ventas")
     .update({ fecha_vencimiento: nueva })
     .eq("id_venta", id);
 
-  await loadVentas();
-};
+  if (error) {
+    alert("Error al renovar: " + error.message);
+    return;
+  }
 
+  document.getElementById("modalRenovar").close();
+  await loadVentas();
+});
 // ===================== EDITAR =====================
 window.editar = async (id) => {
 
