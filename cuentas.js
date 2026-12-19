@@ -629,6 +629,11 @@ window.guardarClienteCuenta = async (entregar = false) => {
   }
 
   document.getElementById("modalAgregarCliente").close();
+  mostrarToastVenta({
+    cliente: clientesMap[idCliente]?.nombre || "Sin cliente",
+    cuenta: `${getPlataforma(cuenta)} (${cuenta.correo_cuenta})`,
+    fecha
+  });
   await loadVentas();
   applyView();
 
