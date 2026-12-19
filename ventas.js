@@ -611,3 +611,71 @@ window.limpiar = () => {
   document.getElementById("servicio").innerHTML =
     `<option value="">— Selecciona servicio —</option>`;
 };
+
+/* =========================
+   TOAST FLOTANTE (3s, deslizable a la derecha o con X)
+========================= */
+function mostrarToastVenta({ cliente, cuenta, fecha }) {
+  let container = document.getElementById("toastContainer");
+  if (!container) {
+    container = document.createElement("div");
+    container.id = "toastContainer";
+    document.body.appendChild(container);
+  }
+
+  const toast = document.createElement("div");
+  toast.className = "sale-toast";
+  toast.innerHTML = `
+    <div class="sale-toast-icon">✓</div>
+    <div class="sale-toast-body">
+      <div class="sale-toast-title">Venta registrada</div>
+      <div class="sale-toast-meta">
+        <b>${cliente || "Sin cliente"}</b> · ${cuenta || "-"}<br>
+        Vence: ${fecha || "-"}
+      </div>
+    </div>
+    <button type="button" class="sale-toast-close" aria-label="Cerrar">✕</button>
+  `;
+
+  container.appendChild(toast);
+  requestAnimationFrame(() => toast.classList.add("show"));
+
+  const cerrar = () => {
+    if (toast.dataset.closing) return;
+    toast.dataset.closing = "1";
+    toast.classList.remove("show");
+    toast.classList.add("hide");
+    setTimeout(() => toast.remove(), 260);
+  };
+
+  toast.querySelector(".sale-toast-close").addEventListener("click", cerrar);
+
+  // Deslizar hacia la derecha para cerrar
+  let startX = 0;
+  let deltaX = 0;
+  toast.addEventListener("touchstart", (e) => {
+    startX = e.touches[0].clientX;
+    deltaX = 0;
+    toast.style.transition = "none";
+  }, { passive: true });
+
+  toast.addEventListener("touchmove", (e) => {
+    deltaX = e.touches[0].clientX - startX;
+    if (deltaX > 0) {
+      toast.style.transform = `translateX(${deltaX}px)`;
+      toast.style.opacity = String(Math.max(0.2, 1 - deltaX / 180));
+    }
+  }, { passive: true });
+
+  toast.addEventListener("touchend", () => {
+    toast.style.transition = "transform 0.25s ease, opacity 0.25s ease";
+    if (deltaX > 70) {
+      cerrar();
+    } else {
+      toast.style.transform = "";
+      toast.style.opacity = "";
+    }
+  });
+
+  setTimeout(cerrar, 3000);
+}
