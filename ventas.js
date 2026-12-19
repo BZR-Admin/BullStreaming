@@ -72,8 +72,7 @@ function setupClienteSearch() {
       }).join("");
 
       dropdown.querySelectorAll(".cliente-option").forEach(el => {
-        el.addEventListener("pointerdown", (e) => {
-          e.preventDefault();
+        el.addEventListener("click", () => {
           seleccionarCliente(el.dataset.id, el.dataset.nombre);
         });
       });
@@ -105,16 +104,11 @@ function setupClienteSearch() {
     filtrarYMostrar();
   });
 
-  input.addEventListener("blur", () => {
-    setTimeout(() => {
-      dropdown.classList.remove("open");
-      if (!hidden.value) input.value = "";
-    }, 220);
-  });
-
+  // Cierra solo cuando tocas fuera del buscador y de la lista (permite scrollear tranquilo)
   document.addEventListener("click", (e) => {
     if (!input.contains(e.target) && !dropdown.contains(e.target)) {
       dropdown.classList.remove("open");
+      if (!hidden.value) input.value = "";
     }
   });
 }
