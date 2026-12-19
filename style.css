@@ -993,3 +993,23 @@ dialog .btn-grid button[type="button"] {
   color: #ffffff !important;
   transform: none !important;
 }
+/* ── Variante roja del Toast (Registro eliminado) ── */
+.sale-toast.danger {
+  border-color: rgba(255, 77, 109, 0.5);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55), 0 0 18px rgba(255, 77, 109, 0.22);
+}
+
+.sale-toast.danger .sale-toast-icon {
+  background: linear-gradient(135deg, #ff4d6d, #e11d48);
+  color: #ffffff;
+}
+
+.sale-toast.danger .sale-toast-title {
+  color: #ffb3c1;
+}
+
+.btn-deliver-modal {
+  background: linear-gradient(135deg, #25D366, #128C7E) !important;
+  border: none !important;
+  color: white !important;
+}
