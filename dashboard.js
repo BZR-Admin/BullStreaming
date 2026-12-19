@@ -1,29 +1,44 @@
-// En cuentas.js, ventas.js, compras.js, registros.js — al inicio
 import { requireAuth } from "./auth.js";
-await requireAuth(); // si no hay sesión, redirige al login automáticamente
-
-// ... resto de tu código igual
 import { supabase } from "./supabase.js";
 
 /* ─────────────────────────────────────────
    ESTADO
 ───────────────────────────────────────── */
 let ventas = [];
+let historialMensual = {};
 let chartInstance = null;
 let modoActual = "7d";
 
 /* ─────────────────────────────────────────
    INIT
 ───────────────────────────────────────── */
-window.addEventListener("DOMContentLoaded", async () => {
-  const { data, error } = await supabase.from("ventas").select("*");
-  if (error) { console.error("Supabase error:", error); return; }
-  ventas = data || [];
+async function init() {
+  const user = await requireAuth();
+  if (!user) return;
+
+  const [resVentas, resHist] = await Promise.all([
+    supabase.from("ventas").select("*"),
+    supabase.from("historial_mensual").select("*")
+  ]);
+
+  if (resVentas.error) {
+    console.error("Supabase error (ventas):", resVentas.error);
+    return;
+  }
+
+  ventas = resVentas.data || [];
+
+  historialMensual = {};
+  (resHist.data || []).forEach(h => {
+    historialMensual[h.mes] = Number(h.total_ventas) || 0;
+  });
 
   renderKPIs();
   renderTopPlataformas();
   renderChart(modoActual);
-});
+}
+
+init();
 
 /* ─────────────────────────────────────────
    HELPER DE FECHA — maneja 3 formatos:
@@ -34,12 +49,10 @@ window.addEventListener("DOMContentLoaded", async () => {
 function fechaToYMD(valor) {
   if (!valor && valor !== 0) return "";
 
-  // Formato ISO o similar: "2026-04-15" / "2026-04-15T00:00:00"
   if (typeof valor === "string" && /^\d{4}-\d{2}-\d{2}/.test(valor)) {
     return valor.slice(0, 10);
   }
 
-  // Serial numérico de Excel (número > 1000 para distinguirlo de días inválidos)
   const n = parseFloat(valor);
   if (!isNaN(n) && n > 1000) {
     const excelEpoch = new Date(Date.UTC(1899, 11, 30));
@@ -52,7 +65,7 @@ function fechaToYMD(valor) {
 
 function localYMD(date) {
   const pad = n => String(n).padStart(2, "0");
-  return `${date.getFullYear()}-${pad(date.getMonth()+1)}-${pad(date.getDate())}`;
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
 function todayYMD() {
@@ -62,15 +75,14 @@ function todayYMD() {
 function firstDayOfMonthYMD() {
   const now = new Date();
   const pad = n => String(n).padStart(2, "0");
-  return `${now.getFullYear()}-${pad(now.getMonth()+1)}-01`;
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-01`;
 }
 
 function lastDayOfMonthYMD() {
   const now = new Date();
-  // día 0 del mes siguiente = último día del mes actual
   const ultimo = new Date(now.getFullYear(), now.getMonth() + 1, 0);
   const pad = n => String(n).padStart(2, "0");
-  return `${ultimo.getFullYear()}-${pad(ultimo.getMonth()+1)}-${pad(ultimo.getDate())}`;
+  return `${ultimo.getFullYear()}-${pad(ultimo.getMonth() + 1)}-${pad(ultimo.getDate())}`;
 }
 
 /* ─────────────────────────────────────────
@@ -79,6 +91,7 @@ function lastDayOfMonthYMD() {
 function renderKPIs() {
   const today = todayYMD();
   const firstOfMonth = firstDayOfMonthYMD();
+  const lastOfMonth = lastDayOfMonthYMD();
 
   // 1. Total ventas activas
   document.getElementById("kpiVentas").textContent = ventas.length;
@@ -92,7 +105,6 @@ function renderKPIs() {
   document.getElementById("kpiHoy").textContent = hoy;
 
   // 4. Ganancia del mes (día 01 hasta último día del mes actual)
-  const lastOfMonth = lastDayOfMonthYMD();
   const gananciaMes = ventas
     .filter(v => {
       const ymd = fechaToYMD(v.fecha_registro);
@@ -215,7 +227,7 @@ function getData7Dias() {
   for (let i = 6; i >= 0; i--) {
     const d = new Date(hoy);
     d.setDate(hoy.getDate() - i);
-    const ymd = d.toISOString().slice(0, 10);
+    const ymd = localYMD(d);
     labels.push(d.toLocaleDateString("es", { weekday: "short", day: "numeric" }));
     datos.push(ventas.filter(v => fechaToYMD(v.fecha_registro) === ymd).length);
   }
@@ -229,12 +241,17 @@ function getDataMeses() {
   for (let i = 5; i >= 0; i--) {
     const d = new Date(hoy.getFullYear(), hoy.getMonth() - i, 1);
     const pad = n => String(n).padStart(2, "0");
-    const prefix = `${d.getFullYear()}-${pad(d.getMonth()+1)}`; // "YYYY-MM" local
+    const prefix = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
+
     labels.push(d.toLocaleDateString("es", { month: "short", year: "2-digit" }));
-    datos.push(ventas.filter(v => {
+
+    const activasMes = ventas.filter(v => {
       const ymd = fechaToYMD(v.fecha_registro);
       return ymd && ymd.startsWith(prefix);
-    }).length);
+    }).length;
+
+    const historico = historialMensual[prefix] || 0;
+    datos.push(Math.max(historico, activasMes));
   }
   return { labels, datos };
 }
