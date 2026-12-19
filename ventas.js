@@ -684,5 +684,5 @@ function mostrarToastVenta({ cliente, cuenta, fecha }) {
     }
   });
 
-  setTimeout(cerrar, 3000);
+  setTimeout(cerrar, 5000);
 }
