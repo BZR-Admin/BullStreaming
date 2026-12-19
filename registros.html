@@ -85,6 +85,19 @@
 ========================= -->
 <div id="container"></div>
 
+<!-- MODAL RENOVAR CON CALENDARIO -->
+<dialog id="modalRenovar" class="app-modal">
+  <form id="formRenovar" method="dialog">
+    <h2>🔁 Renovar servicio</h2>
+    <input id="renovarVentaId" type="hidden" />
+    <label for="renovarFecha">Nueva fecha de vencimiento</label>
+    <input id="renovarFecha" type="date" required />
+    <div class="btn-grid">
+      <button type="submit">Guardar</button>
+      <button type="button" onclick="document.getElementById('modalRenovar').close()">Cancelar</button>
+    </div>
+  </form>
+</dialog>
 <!-- JS -->
 <script type="module" src="registros.js"></script>
 
