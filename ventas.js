@@ -459,6 +459,13 @@ window.saveVenta = async () => {
   }
 
   alert("✔ Venta registrada correctamente.");
+
+   const nombreCliente = todosLosClientes.find(c => c.id_cliente === venta.id_cliente)?.nombre || "Sin cliente";
+    mostrarToastVenta({
+      cliente: nombreCliente,
+      cuenta: `${venta.plataforma} (${venta.usuario_correo})`,
+      fecha: venta.fecha_vencimiento
+    });
 };
 
 /* =========================
