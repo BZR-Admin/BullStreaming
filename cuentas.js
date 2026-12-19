@@ -434,7 +434,8 @@ function setupClienteSearchModal() {
   const input    = document.getElementById("addClienteSearch");
   const dropdown = document.getElementById("addClienteDropdown");
   const hidden   = document.getElementById("addCliente");
-  if (!input) return;
+  const modal    = document.getElementById("modalAgregarCliente");
+  if (!input || !dropdown || !hidden) return;
 
   const clientesOrdenados = () => [...clientes]
     .filter(c => c && c.nombre)
@@ -457,8 +458,7 @@ function setupClienteSearchModal() {
       }).join("");
 
       dropdown.querySelectorAll(".cliente-option").forEach(el => {
-        el.addEventListener("pointerdown", ev => {
-          ev.preventDefault();
+        el.addEventListener("click", () => {
           hidden.value = el.dataset.id;
           input.value  = el.dataset.nombre;
           input.classList.add("selected");
@@ -486,14 +486,14 @@ function setupClienteSearchModal() {
     filtrarYMostrar();
   });
 
-  input.addEventListener("blur", () => {
-    setTimeout(() => {
+  // Cierra solo cuando tocas fuera del buscador y de la lista (permite scrollear)
+  (modal || document).addEventListener("click", (e) => {
+    if (!input.contains(e.target) && !dropdown.contains(e.target)) {
       dropdown.classList.remove("open");
       if (!hidden.value) input.value = "";
-    }, 220);
+    }
   });
 }
-
 /* =========================
    FORMATO DE ENTREGA BULL STREAMING (para VCP desde Cuentas)
 ========================= */
