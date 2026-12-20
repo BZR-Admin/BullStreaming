@@ -1343,3 +1343,28 @@ function applyCurrentView() {
 
   render(data);
 }
+    }
+
+  if (platform?.value) {
+    data = data.filter(v => v.plataforma === platform.value);
+  }
+
+  if (sort?.value === "fecha_vencimiento") {
+    data.sort((a, b) => {
+      const da = parseDate(a.fecha_vencimiento);
+      const db = parseDate(b.fecha_vencimiento);
+      return (da?.getTime() || 0) - (db?.getTime() || 0);
+    });
+  }
+
+  if (sort?.value === "fecha_registro") {
+    data.sort((a, b) => {
+      const da = parseDate(a.fecha_registro);
+      const db = parseDate(b.fecha_registro);
+      return (da?.getTime() || 0) - (db?.getTime() || 0);
+    });
+  }
+
+  render(data);
+}
+
