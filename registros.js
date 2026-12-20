@@ -48,12 +48,9 @@ function normalizar(str) {
 }
 
 function escapeHtml(value) {
-  return safe(value)
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#039;");
+  const div = document.createElement("div");
+  div.textContent = safe(value);
+  return div.innerHTML.replaceAll('"', '');
 }
 
 function getVentaById(id) {
@@ -362,6 +359,334 @@ window.sendWhatsApp = (idVenta) => {
   }
 
   const msg = `*¡Hola!* Bull Streaming te informa que está por vencer tu servicio de *${servicioNombre}*.
+
+Usuario: ${safe(venta.usuario_correo)}
+Perfil: ${safe(venta.perfil)}
+*Fecha de vencimiento: Hoy*
+
+¿Puedes confirmar si deseas renovar?`;
+
+  window.open(`https://wa.me/${tel}?text=${encodeURIComponent(msg)}`, "_blank");
+};
+
+// ===================== FORMATO DE ENTREGA (RENOVACIÓN) =====================
+function emojiPlataforma(plataforma) {
+  const p = normalizar(plataforma);
+  if (p.includes("chatgpt") || p.includes("openai")) return "🤖";
+  if (p.includes("disney")) return "✨";
+  if (p.includes("spotify")) return "🎵";
+  if (p.includes("netflix")) return "🎬";
+  if (p.includes("prime")) return "📦";
+  if (p.includes("max") || p.includes("hbo")) return "🟣";
+  if (p.includes("crunchy")) return "🟠";
+  if (p.includes("youtube")) return "▶️";
+  if (p.includes("canva")) return "🎨";
+  if (p.includes("paramount")) return "⭐";
+  if (p.includes("flujo") || p.includes("zapping") || p.includes("vix")) return "📺";
+  return "🎬";
+}
+
+function formatearFechaBonita(isoDate) {
+  if (!isoDate) return "-";
+  const [y, m, d] = isoDate.split("-").map(Number);
+  const meses = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
+  if (!y || !m || !d) return isoDate;
+  return `${d} ${meses[m - 1]} ${y}`;
+}
+
+function construirFormatoRenovacion(venta, nuevaFecha, contrasena) {
+  const conf = serviciosMap[normalizeId(venta.id_servicio)];
+  const plataforma = safe(venta.plataforma || conf?.plataforma || "STREAMING");
+  const nombreServ = getServicioNombre(venta);
+  const esCompleta = /completa|privada/i.test(nombreServ);
+  const esChatGPT  = /chatgpt|openai/i.test(plataforma);
+  const esSpotify  = /spotify/i.test(plataforma);
+
+  const emoji  = emojiPlataforma(plataforma);
+  const titulo = esCompleta ? `${plataforma.toUpperCase()} Completa` : plataforma.toUpperCase();
+
+  const lineasCaja = [];
+  lineasCaja.push(`  👤 _USUARIO:_\n  \`${safe(venta.usuario_correo)}\``);
+
+  if (safe(contrasena)) {
+    lineasCaja.push(`  🔐 _CONTRASEÑA:_\n  \`${safe(contrasena)}\``);
+  }
+
+  if (safe(venta.perfil)) {
+    const etiquetaPerfil = esChatGPT ? "📂 _PROYECTO:_" : "👤 _PERFIL:_";
+    lineasCaja.push(`  ${etiquetaPerfil} ${safe(venta.perfil)}`);
+  }
+
+  if (safe(venta.pin)) {
+    lineasCaja.push(`  🔢 _PIN:_ \`${safe(venta.pin)}\``);
+  }
+
+  let reglas = safe(conf?.reglas);
+  if (!reglas) {
+    if (esSpotify) {
+      reglas = `- Cuenta privada, no compartir.\n- Ingresa _solo_ con los datos asignados.\n- No cambiar correo.\n- Uso en 1 dispositivo a la vez.\n- Soporte directo por este medio.`;
+    } else if (esCompleta) {
+      reglas = `- Cuenta privada\n- No cambiar correo (8$ por pérdida)\n- Soporte directo por este medio.`;
+    } else {
+      reglas = `- Ingresa _solo_ en tu perfil asignado.\n- No cambiar nombre, PIN ni clave.\n- Uso en 1 dispositivo a la vez.\n- Soporte directo por este medio.`;
+    }
+  }
+
+  return `${emoji} *${titulo}* | _Datos de acceso_
+━━━━━━━━━━━━━━━━━━━
+┏━━━━━━━━━━━━━━━━━━┓
+${lineasCaja.join("\n\n")}
+┗━━━━━━━━━━━━━━━━━━┛
+
+📅 _Vence:_ ${formatearFechaBonita(nuevaFecha)}
+🛡️ _Estado:_ Con Garantía
+━━━━━━━━━━━━━━━━━━━
+📌 _Importante:_
+${reglas}
+━━━━━━━━━━━━━━━━━━━
+🍿 _GRACIAS POR CONFIAR EN BULL STREAMING_`;
+}
+
+// ===================== RENOVAR Y ENTREGAR =====================
+window.renovar = (id) => {
+  const venta = getVentaById(id);
+  if (!venta) return;
+
+  document.getElementById("renovarVentaId").value = id;
+  document.getElementById("renovarFecha").value   = formatDate(venta.fecha_vencimiento) || "";
+  document.getElementById("renovarContrasena").value = buscarContrasenaCuenta(venta);
+  document.getElementById("modalRenovar").showModal();
+};
+
+window.confirmarRenovar = async (entregar = true) => {
+  const id         = document.getElementById("renovarVentaId").value;
+  const nuevaFecha = document.getElementById("renovarFecha").value;
+  const contrasena = document.getElementById("renovarContrasena").value.trim();
+
+  if (!id || !nuevaFecha) {
+    alert("Selecciona la nueva fecha de vencimiento.");
+    return;
+  }
+
+  const venta = getVentaById(id);
+  if (!venta) return;
+
+  const { error } = await supabase
+    .from("ventas")
+    .update({ fecha_vencimiento: nuevaFecha })
+    .eq("id_venta", id);
+
+  if (error) {
+    alert("Error al renovar: " + error.message);
+    return;
+  }
+
+  document.getElementById("modalRenovar").close();
+  await loadVentas();
+
+  if (entregar) {
+    const cliente = getCliente(venta);
+    const tel = safe(cliente.whatsapp).replace(/\D/g, "");
+    const msg = construirFormatoRenovacion(venta, nuevaFecha, contrasena);
+
+    if (!tel) {
+      try { await navigator.clipboard.writeText(msg); } catch {}
+      alert("✔ Renovación guardada.\n⚠️ Este cliente no tiene WhatsApp registrado; el formato ya se copió al portapapeles.");
+      return;
+    }
+
+    window.open(`https://wa.me/${tel}?text=${encodeURIComponent(msg)}`, "_blank");
+  }
+};
+
+// ===================== EDITAR =====================
+window.editar = async (id) => {
+  const venta = getVentaById(id);
+  if (!venta) return;
+
+  const nuevoPerfil = prompt(
+    `Perfil actual: ${venta.perfil}\n\nEscribe el nuevo perfil:`,
+    venta.perfil
+  );
+  if (!nuevoPerfil) return;
+
+  const nuevaFecha = prompt(
+    "Escribe la fecha en formato YYYY-MM-DD o déjalo igual:",
+    formatDate(venta.fecha_vencimiento)
+  );
+  if (!nuevaFecha) return;
+
+  await supabase
+    .from("ventas")
+    .update({
+      perfil: nuevoPerfil,
+      fecha_vencimiento: nuevaFecha
+    })
+    .eq("id_venta", id);
+
+  await loadVentas();
+};
+
+// ===================== ELIMINAR + TOAST ROJO =====================
+window.eliminar = async (id) => {
+  const venta = getVentaById(id);
+  if (!venta) return;
+
+  if (!confirm("¿Eliminar este registro?")) return;
+
+  const cliente = getCliente(venta);
+  const { error } = await supabase
+    .from("ventas")
+    .delete()
+    .eq("id_venta", id);
+
+  if (error) {
+    alert("Error al eliminar: " + error.message);
+    return;
+  }
+
+  await loadVentas();
+
+  mostrarToastEliminado({
+    cliente: cliente.nombre,
+    cuenta: `${safe(venta.plataforma)} (${safe(venta.usuario_correo)})`,
+    fecha: formatDate(venta.fecha_vencimiento)
+  });
+};
+
+function mostrarToastEliminado({ cliente, cuenta, fecha }) {
+  let container = document.getElementById("toastContainer");
+  if (!container) {
+    container = document.createElement("div");
+    container.id = "toastContainer";
+    document.body.appendChild(container);
+  }
+
+  const toast = document.createElement("div");
+  toast.className = "sale-toast danger";
+  toast.innerHTML = `
+    <div class="sale-toast-icon">✕</div>
+    <div class="sale-toast-body">
+      <div class="sale-toast-title">Registro eliminado</div>
+      <div class="sale-toast-meta">
+        <b>${escapeHtml(cliente || "Sin cliente")}</b> · ${escapeHtml(cuenta || "-")}<br>
+        Vencía: ${escapeHtml(fecha || "-")}
+      </div>
+    </div>
+    <button type="button" class="sale-toast-close" aria-label="Cerrar">✕</button>
+  `;
+
+  container.appendChild(toast);
+  requestAnimationFrame(() => toast.classList.add("show"));
+
+  const cerrar = () => {
+    if (toast.dataset.closing) return;
+    toast.dataset.closing = "1";
+    toast.classList.remove("show");
+    toast.classList.add("hide");
+    setTimeout(() => toast.remove(), 260);
+  };
+
+  toast.querySelector(".sale-toast-close").addEventListener("click", cerrar);
+
+  let startX = 0;
+  let deltaX = 0;
+  toast.addEventListener("touchstart", (e) => {
+    startX = e.touches[0].clientX;
+    deltaX = 0;
+    toast.style.transition = "none";
+  }, { passive: true });
+
+  toast.addEventListener("touchmove", (e) => {
+    deltaX = e.touches[0].clientX - startX;
+    if (deltaX > 0) {
+      toast.style.transform = `translateX(${deltaX}px)`;
+      toast.style.opacity = String(Math.max(0.2, 1 - deltaX / 180));
+    }
+  }, { passive: true });
+
+  toast.addEventListener("touchend", () => {
+    toast.style.transition = "transform 0.25s ease, opacity 0.25s ease";
+    if (deltaX > 70) {
+      cerrar();
+    } else {
+      toast.style.transform = "";
+      toast.style.opacity = "";
+    }
+  });
+
+  setTimeout(cerrar, 5000);
+}
+
+// ===================== FILTROS + SEARCH + SORT =====================
+function setupFilters() {
+  const search = document.getElementById("search");
+  const platform = document.getElementById("filterPlatform");
+  const sort = document.getElementById("sortBy");
+  const container = document.getElementById("container");
+
+  search?.addEventListener("input", applyCurrentView);
+  platform?.addEventListener("change", applyCurrentView);
+  sort?.addEventListener("change", applyCurrentView);
+
+  container?.addEventListener("click", (e) => {
+    const btn = e.target.closest("button[data-action]");
+
+    if (btn) {
+      e.stopPropagation();
+
+      const action = btn.dataset.action;
+      const id = btn.dataset.id;
+
+      if (action === "whatsapp") window.sendWhatsApp(id);
+      if (action === "renovar") window.renovar(id);
+      if (action === "editar") window.editar(id);
+      if (action === "eliminar") window.eliminar(id);
+
+      return;
+    }
+
+    const header = e.target.closest(".card-header");
+    if (header) toggleCard(header.closest(".card"));
+  });
+}
+
+function applyCurrentView() {
+  const search = document.getElementById("search");
+  const platform = document.getElementById("filterPlatform");
+  const sort = document.getElementById("sortBy");
+
+  let data = [...ventas];
+  const q = safe(search?.value).trim().toLowerCase();
+
+  if (q) {
+    data = data.filter(v => {
+      const cliente = getCliente(v);
+      const servicioNombre = getServicioNombre(v);
+
+      const texto = [
+        cliente.nombre,
+        cliente.whatsapp,
+        v.id_venta,
+        v.tipo_venta,
+        v.id_cliente,
+        v.plataforma,
+        v.id_servicio,
+        servicioNombre,
+        v.usuario_correo,
+        v.perfil,
+        formatDate(v.fecha_registro),
+        formatDate(v.fecha_vencimiento),
+        v.ganancia,
+        v.estado
+      ]
+        .map(safe)
+        .join(" ")
+        .toLowerCase();
+
+      return texto.includes(q);
+    });
+tá por vencer tu servicio de *${servicioNombre}*.
 
 Usuario: ${safe(venta.usuario_correo)}
 Perfil: ${safe(venta.perfil)}
