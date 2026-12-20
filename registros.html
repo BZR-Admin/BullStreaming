@@ -47,9 +47,11 @@
     placeholder="Buscar cliente, plataforma, correo, perfil..."
     style="flex:1; padding:10px; border-radius:10px;"
   />
+
   <select id="filterPlatform" style="padding:10px; border-radius:10px;">
     <option value="">Todas las plataformas</option>
   </select>
+
   <select id="sortBy" style="padding:10px; border-radius:10px;">
     <option value="fecha_vencimiento">Ordenar por vencimiento</option>
     <option value="fecha_registro">Ordenar por registro</option>
@@ -58,7 +60,7 @@
 
 <div id="container"></div>
 
-<!-- MODAL: RENOVAR Y ENTREGAR -->
+<!-- MODAL RENOVAR Y ENTREGAR -->
 <dialog id="modalRenovar" class="app-modal">
   <form id="formRenovar" method="dialog">
     <h2>🔁 Renovar y Entregar</h2>
@@ -67,13 +69,14 @@
     <label for="renovarFecha">Nueva fecha de vencimiento</label>
     <input id="renovarFecha" type="date" required />
 
-    <label for="renovarContrasena">Contraseña (para el formato, opcional)</label>
-    <input id="renovarContrasena" type="text" placeholder="Se autocompleta si es cuenta propia" autocomplete="off" />
+    <label for="renovarContrasena">Contraseña (para el formato)</label>
+    <input id="renovarContrasena" type="text" placeholder="Se llena sola si es cuenta propia" autocomplete="off" />
 
     <div class="btn-grid">
-      <button type="submit" class="btn-deliver-modal">📲 Renovar y Entregar</button>
-      <button type="button" onclick="document.getElementById('modalRenovar').close()">Cancelar</button>
+      <button type="button" class="btn-deliver-modal" onclick="confirmarRenovar(true)">📲 Guardar y Entregar</button>
+      <button type="button" onclick="confirmarRenovar(false)">💾 Solo guardar</button>
     </div>
+    <button type="button" onclick="document.getElementById('modalRenovar').close()" style="width:100%; margin-top:8px;">Cancelar</button>
   </form>
 </dialog>
 
