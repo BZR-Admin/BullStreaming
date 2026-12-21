@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <meta name="theme-color" content="#00c6ff" />
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bots | Bull Streaming</title>
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    .bot-form-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-soft);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 18px;
+    }
+    .bot-form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 10px;
+      align-items: end;
+    }
+    .bot-form-grid label {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: rgba(255,255,255,0.45);
+      margin-bottom: 4px;
+    }
+    .bot-form-grid input { margin: 0; }
+    .bot-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .bot-link-text {
+      font-size: 12.5px;
+      color: #00c6ff;
+      text-decoration: none;
+      word-break: break-all;
+    }
+    .bot-link-text:hover { text-decoration: underline; }
+    .bot-actions {
+      display: flex;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    @media (max-width: 640px) {
+      .bot-form-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<button id="fab" type="button">☰</button>
+
+<nav id="sideMenu" class="side-menu">
+  <button type="button" onclick="location.href='index.html'">🏠 Inicio</button>
+  <button type="button" onclick="location.href='ventas.html'">🛒 Ventas</button>
+  <button type="button" onclick="location.href='compras.html'">📦 Compras</button>
+  <button type="button" onclick="location.href='cuentas.html'">🎬 Cuentas</button>
+  <button type="button" onclick="location.href='registros.html'">📊 Registros</button>
+  <button type="button" onclick="location.href='clientes_proveedores.html'">👥 Clientes</button>
+  <button type="button" onclick="location.href='bots.html'">🖥️ Bots</button>
+  <button type="button" onclick="location.href='dashboard.html'">📈 Dashboard</button>
+</nav>
+
+<header style="margin-bottom:15px;">
+  <h1>Proveedores de Bots</h1>
+</header>
+
+<div class="bot-form-card">
+  <form id="formNuevoBot" class="bot-form-grid">
+    <div>
+      <label for="nuevoBotNombre">Nombre del Bot</label>
+      <input id="nuevoBotNombre" type="text" placeholder="Ej: Bot Netflix VIP" autocomplete="off" required />
+    </div>
+    <div>
+      <label for="nuevoBotLink">Link del Bot</label>
+      <input id="nuevoBotLink" type="url" placeholder="https://t.me/..." autocomplete="off" required />
+    </div>
+    <button type="submit" style="height:44px;">+ Añadir Bot</button>
+  </form>
+</div>
+
+<div style="margin-bottom:15px;">
+  <input
+    id="searchBot"
+    type="text"
+    placeholder="Buscar bot por nombre o link..."
+    style="width:100%; padding:10px; border-radius:10px;"
+  />
+</div>
+
+<div id="botsContainer"></div>
+
+<!-- MODAL EDITAR BOT -->
+<dialog id="modalEditarBot" class="app-modal">
+  <form id="formEditarBot" method="dialog">
+    <h2>✏️ Editar Bot</h2>
+    <input id="editBotId" type="hidden" />
+
+    <label for="editBotNombre">Nombre del Bot</label>
+    <input id="editBotNombre" type="text" autocomplete="off" required />
+
+    <label for="editBotLink">Link del Bot</label>
+    <input id="editBotLink" type="url" autocomplete="off" required />
+
+    <div class="btn-grid" style="margin-top:12px;">
+      <button type="submit">💾 Guardar</button>
+      <button type="button" onclick="document.getElementById('modalEditarBot').close()">Cancelar</button>
+    </div>
+  </form>
+</dialog>
+
+<script type="module">
+  import { requireAuth } from "./auth.js";
+  import { supabase } from "./supabase.js";
+
+  let bots = [];
+
+  function escapeHtml(value) {
+    return String(value ?? "")
+      .replace(/&/g, "&" + "amp;")
+      .replace(/</g, "&" + "lt;")
+      .replace(/>/g, "&" + "gt;")
+      .replace(/"/g, "&" + "quot;")
+      .replace(/'/g, "&" + "#39;");
+  }
+
+  async function init() {
+    const user = await requireAuth();
+    if (!user) return;
+    await loadBots();
+  }
+
+  async function loadBots() {
+    const { data, error } = await supabase
+      .from("proveedor_boots")
+      .select("*")
+      .order("proveedor_boot", { ascending: true });
+
+    if (error) return alert("Error cargando bots: " + error.message);
+    bots = data || [];
+    renderBots();
+  }
+
+  function renderBots() {
+    const container = document.getElementById("botsContainer");
+    const q = (document.getElementById("searchBot").value || "").trim().toLowerCase();
+
+    const lista = q
+      ? bots.filter(b =>
+          String(b.proveedor_boot || "").toLowerCase().includes(q) ||
+          String(b.link_boot || "").toLowerCase().includes(q)
+        )
+      : bots;
+
+    if (!lista.length) {
+      container.innerHTML = `<div class="card"><p>No hay bots registrados.</p></div>`;
+      return;
+    }
+
+    container.innerHTML = lista.map(b => `
+      <div class="card">
+        <div class="bot-item">
+          <div>
+            <h3 style="margin:0 0 4px;">🖥️ ${escapeHtml(b.proveedor_boot)}</h3>
+            <a class="bot-link-text" href="${escapeHtml(b.link_boot)}" target="_blank" rel="noopener">
+              ${escapeHtml(b.link_boot)} ↗
+            </a>
+          </div>
+          <div class="bot-actions">
+            <button type="button" data-action="edit" data-id="${b.id}">✏️ Editar</button>
+            <button type="button" data-action="delete" data-id="${b.id}">🗑️ Eliminar</button>
+          </div>
+        </div>
+      </div>
+    `).join("");
+  }
+
+  // Añadir nuevo bot
+  document.getElementById("formNuevoBot").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const proveedor_boot = document.getElementById("nuevoBotNombre").value.trim();
+    const link_boot = document.getElementById("nuevoBotLink").value.trim();
+    if (!proveedor_boot || !link_boot) return;
+
+    const { error } = await supabase
+      .from("proveedor_boots")
+      .insert([{ proveedor_boot, link_boot }]);
+
+    if (error) return alert("Error al añadir bot: " + error.message);
+
+    document.getElementById("nuevoBotNombre").value = "";
+    document.getElementById("nuevoBotLink").value = "";
+    await loadBots();
+  });
+
+  // Editar bot
+  document.getElementById("formEditarBot").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const id = document.getElementById("editBotId").value;
+    const proveedor_boot = document.getElementById("editBotNombre").value.trim();
+    const link_boot = document.getElementById("editBotLink").value.trim();
+
+    const { error } = await supabase
+      .from("proveedor_boots")
+      .update({ proveedor_boot, link_boot })
+      .eq("id", id);
+
+    if (error) return alert("Error al actualizar bot: " + error.message);
+
+    document.getElementById("modalEditarBot").close();
+    await loadBots();
+  });
+
+  // Delegación de clics
+  document.getElementById("botsContainer").addEventListener("click", async (e) => {
+    const btn = e.target.closest("button[data-action]");
+    if (!btn) return;
+    const id = btn.dataset.id;
+    const bot = bots.find(b => String(b.id) === String(id));
+    if (!bot) return;
+
+    if (btn.dataset.action === "edit") {
+      document.getElementById("editBotId").value = bot.id;
+      document.getElementById("editBotNombre").value = bot.proveedor_boot || "";
+      document.getElementById("editBotLink").value = bot.link_boot || "";
+      document.getElementById("modalEditarBot").showModal();
+    }
+
+    if (btn.dataset.action === "delete") {
+      if (!confirm(`¿Eliminar el bot "${bot.proveedor_boot}"?`)) return;
+      const { error } = await supabase.from("proveedor_boots").delete().eq("id", id);
+      if (error) return alert("Error al eliminar: " + error.message);
+      await loadBots();
+    }
+  });
+
+  document.getElementById("searchBot").addEventListener("input", renderBots);
+
+  init();
+</script>
+
+<script>
+  const fab = document.getElementById("fab");
+  const menu = document.getElementById("sideMenu");
+  fab.onclick = () => {
+    menu.style.display = menu.style.display === "flex" ? "none" : "flex";
+  };
+  document.addEventListener("click", (e) => {
+    if (!menu.contains(e.target) && !fab.contains(e.target)) {
+      menu.style.display = "none";
+    }
+  });
+</script>
+
+</body>
+</html>
