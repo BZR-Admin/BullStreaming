@@ -3,11 +3,14 @@ import { supabase } from "./supabase.js";
 
 let mode = "VI";
 let todosLosClientes = [];
+let confVI = [];
+let confVCP = [];
 let serviciosActuales = [];
 let clienteSearchInitialized = false;
+let isSaving = false;
 
 /* =========================
-   SAFE QUERY
+   SAFE QUERY + HELPERS
 ========================= */
 async function safeQuery(query) {
   const { data, error } = await query;
@@ -18,19 +21,40 @@ async function safeQuery(query) {
   return data || [];
 }
 
+function escapeHtml(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&" + "amp;")
+    .replace(/</g, "&" + "lt;")
+    .replace(/>/g, "&" + "gt;")
+    .replace(/"/g, "&" + "quot;")
+    .replace(/'/g, "&" + "#39;");
+}
+
 /* =========================
-   INIT DIRECTO
+   INIT EN PARALELO (SIN LAG)
 ========================= */
 async function init() {
   const user = await requireAuth();
   if (!user) return;
 
   setupClienteSearch();
-  await Promise.all([
-    loadClientes(),
-    loadProveedores()
+
+  const [clientesData, provData, viData, vcpData] = await Promise.all([
+    safeQuery(supabase.from("clientes").select("id_cliente, nombre, whatsapp")),
+    safeQuery(supabase.from("proveedores").select("proveedor")),
+    safeQuery(supabase.from("conf_venta_perfiles_independientes").select("*")),
+    safeQuery(supabase.from("conf_venta_cuenta_propia").select("*"))
   ]);
-  await loadPlataformas();
+
+  todosLosClientes = clientesData
+    .filter(c => c && c.nombre)
+    .sort((a, b) => String(a.nombre).localeCompare(String(b.nombre), "es", { sensitivity: "base" }));
+
+  confVI = viData;
+  confVCP = vcpData;
+
+  renderProveedores(provData);
+  loadPlataformas();
 }
 
 init();
@@ -38,16 +62,6 @@ init();
 /* =========================
    CLIENTES — buscador con dropdown
 ========================= */
-async function loadClientes() {
-  const data = await safeQuery(supabase.from("clientes").select("*"));
-
-  todosLosClientes = data
-    .filter(c => c && c.nombre)
-    .sort((a, b) =>
-      String(a.nombre || "").localeCompare(String(b.nombre || ""), "es", { sensitivity: "base" })
-    );
-}
-
 function setupClienteSearch() {
   if (clienteSearchInitialized) return;
   clienteSearchInitialized = true;
@@ -66,9 +80,9 @@ function setupClienteSearch() {
 
       dropdown.innerHTML = lista.map(c => {
         const nombreSeguro = String(c.nombre || "");
-        const nombreAttr = nombreSeguro.replaceAll('"', '');
-        const nombreHtml = re ? nombreSeguro.replace(re, "<mark>$1</mark>") : nombreSeguro;
-        return `<div class="cliente-option" data-id="${c.id_cliente}" data-nombre="${nombreAttr}">${nombreHtml}</div>`;
+        const nombreAttr = escapeHtml(nombreSeguro);
+        const nombreHtml = re ? escapeHtml(nombreSeguro).replace(re, "<mark>$1</mark>") : escapeHtml(nombreSeguro);
+        return `<div class="cliente-option" data-id="${escapeHtml(c.id_cliente)}" data-nombre="${nombreAttr}">${nombreHtml}</div>`;
       }).join("");
 
       dropdown.querySelectorAll(".cliente-option").forEach(el => {
@@ -97,14 +111,12 @@ function setupClienteSearch() {
 
   input.addEventListener("focus", filtrarYMostrar);
   input.addEventListener("click", filtrarYMostrar);
-
   input.addEventListener("input", () => {
     hidden.value = "";
     input.classList.remove("selected");
     filtrarYMostrar();
   });
 
-  // Cierra solo cuando tocas fuera del buscador y de la lista (permite scrollear tranquilo)
   document.addEventListener("click", (e) => {
     if (!input.contains(e.target) && !dropdown.contains(e.target)) {
       dropdown.classList.remove("open");
@@ -124,28 +136,26 @@ window.setClienteById = (id) => {
 };
 
 /* =========================
-   PLATAFORMAS Y SERVICIOS
+   PLATAFORMAS Y SERVICIOS (INSTANTÁNEO DESDE MEMORIA)
 ========================= */
-async function loadPlataformas() {
-  const table = mode === "VI"
-    ? "conf_venta_perfiles_independientes"
-    : "conf_venta_cuenta_propia";
+function getConfActual() {
+  return mode === "VI" ? confVI : confVCP;
+}
 
-  const data = await safeQuery(supabase.from(table).select("plataforma"));
+function loadPlataformas() {
+  const data = getConfActual();
   const unique = [...new Set(data.map(d => d?.plataforma).filter(Boolean))].sort();
 
   const sel = document.getElementById("plataforma");
-  sel.innerHTML = `<option value="">— Selecciona plataforma —</option>`;
-  unique.forEach(p => {
-    sel.innerHTML += `<option value="${p}">${p}</option>`;
-  });
+  sel.innerHTML = `<option value="">— Selecciona plataforma —</option>` +
+    unique.map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join("");
 
   serviciosActuales = [];
   document.getElementById("servicio").innerHTML =
     `<option value="">— Selecciona servicio —</option>`;
 }
 
-window.loadServicios = async () => {
+window.loadServicios = () => {
   const plataforma = document.getElementById("plataforma").value;
   const sel = document.getElementById("servicio");
   sel.innerHTML = `<option value="">— Selecciona servicio —</option>`;
@@ -153,19 +163,12 @@ window.loadServicios = async () => {
 
   if (!plataforma) return;
 
-  const table = mode === "VI"
-    ? "conf_venta_perfiles_independientes"
-    : "conf_venta_cuenta_propia";
-
-  const data = await safeQuery(
-    supabase.from(table).select("*").eq("plataforma", plataforma)
-  );
-
+  const data = getConfActual().filter(s => s.plataforma === plataforma);
   serviciosActuales = data;
 
-  data.forEach(s => {
-    sel.innerHTML += `<option value="${s.id_servicio}">${s.servicio}</option>`;
-  });
+  sel.innerHTML += data
+    .map(s => `<option value="${escapeHtml(s.id_servicio)}">${escapeHtml(s.servicio)}</option>`)
+    .join("");
 
   if (data.length === 1) sel.value = data[0].id_servicio;
 };
@@ -173,17 +176,14 @@ window.loadServicios = async () => {
 /* =========================
    PROVEEDORES
 ========================= */
-async function loadProveedores() {
-  const data = await safeQuery(supabase.from("proveedores").select("*"));
-  const sorted = data.sort((a, b) =>
+function renderProveedores(data) {
+  const sorted = [...data].sort((a, b) =>
     String(a.proveedor || "").localeCompare(String(b.proveedor || ""), "es", { sensitivity: "base" })
   );
 
   const sel = document.getElementById("proveedor");
-  sel.innerHTML = `<option value="">— Selecciona proveedor —</option>`;
-  sorted.forEach(p => {
-    sel.innerHTML += `<option value="${p.proveedor}">${p.proveedor}</option>`;
-  });
+  sel.innerHTML = `<option value="">— Selecciona proveedor —</option>` +
+    sorted.map(p => `<option value="${escapeHtml(p.proveedor)}">${escapeHtml(p.proveedor)}</option>`).join("");
 }
 
 /* =========================
@@ -279,14 +279,11 @@ function detectarPlataformaEnTexto(texto) {
   const sel = document.getElementById("plataforma");
   const textoNorm = normalizar(texto);
   const opciones = Array.from(sel.options).filter(o => o.value);
-
   opciones.sort((a, b) => normalizar(b.value).length - normalizar(a.value).length);
 
   for (const opt of opciones) {
     const optNorm = normalizar(opt.value);
-    if (optNorm && textoNorm.includes(optNorm)) {
-      return opt.value;
-    }
+    if (optNorm && textoNorm.includes(optNorm)) return opt.value;
   }
   return "";
 }
@@ -318,7 +315,7 @@ window.parseText = async () => {
   const platDetectada = detectarPlataformaEnTexto(limpio);
   if (platDetectada) {
     document.getElementById("plataforma").value = platDetectada;
-    await loadServicios();
+    loadServicios();
 
     if (/completa/i.test(limpio)) {
       const selServ = document.getElementById("servicio");
@@ -368,14 +365,7 @@ async function validarCuenta(correo) {
     .eq("tipo_venta", "VCP")
     .eq("id_servicio", cuenta.id_servicio);
 
-  const confArr = await safeQuery(
-    supabase
-      .from("conf_venta_cuenta_propia")
-      .select("cantidad, plataforma, servicio")
-      .eq("id_servicio", cuenta.id_servicio)
-  );
-
-  const conf = confArr[0];
+  const conf = confVCP.find(s => s.id_servicio === cuenta.id_servicio);
   const capacidad = conf?.cantidad || 5;
 
   if (count >= capacidad) {
@@ -384,7 +374,7 @@ async function validarCuenta(correo) {
   }
 
   document.getElementById("plataforma").value = conf?.plataforma || "";
-  await loadServicios();
+  loadServicios();
   document.getElementById("servicio").value   = cuenta.id_servicio;
   document.getElementById("proveedor").value  = cuenta.proveedor || "";
 
@@ -396,11 +386,14 @@ async function validarCuenta(correo) {
 }
 
 /* =========================
-   GUARDAR VENTA
-   (En VI NO guarda contraseña, PIN ni ID)
+   GUARDAR VENTA (VI guarda contraseña + PIN)
 ========================= */
 window.saveVenta = async () => {
-  const correo = document.getElementById("correo").value.trim();
+  if (isSaving) return;
+
+  const correo     = document.getElementById("correo").value.trim();
+  const contrasena = document.getElementById("contrasena").value.trim();
+  const pin        = document.getElementById("pin").value.trim();
 
   if (mode === "VCP") {
     if (!correo) return alert("Ingresa el correo de la cuenta.");
@@ -408,64 +401,74 @@ window.saveVenta = async () => {
     if (!ok) return;
   }
 
+  const nowIso = new Date().toISOString();
+
   const venta = {
     id_venta:          crypto.randomUUID(),
     tipo_venta:        mode,
+    tipo_registro:     "Nuevo",
     id_cliente:        document.getElementById("cliente").value || null,
     plataforma:        document.getElementById("plataforma").value,
     id_servicio:       document.getElementById("servicio").value,
     usuario_correo:    correo,
+    contrasena:        mode === "VI" ? (contrasena || null) : null,
     perfil:            document.getElementById("perfil").value.trim(),
-    pin:               mode === "VCP" ? (document.getElementById("pin").value.trim() || null) : null,
+    pin:               pin || null,
     fecha_vencimiento: document.getElementById("vencimiento").value,
     ganancia:          Number(document.getElementById("ganancia").value || 0),
     estado:            "Activa",
-    fecha_registro:    new Date().toISOString().split("T")[0]
+    fecha_registro:    nowIso.split("T")[0],
+    updated_at:        nowIso,
+    ultima_venta_at:   nowIso
   };
 
   if (!venta.plataforma || !venta.id_servicio || !venta.usuario_correo || !venta.fecha_vencimiento) {
     return alert("Por favor completa los campos obligatorios (Plataforma, Servicio, Correo y Vencimiento).");
   }
 
-  const existentes = await safeQuery(
-    supabase
-      .from("ventas")
-      .select("*")
-      .ilike("usuario_correo", venta.usuario_correo)
-      .eq("id_servicio", venta.id_servicio)
-  );
+  const btnSave = document.getElementById("btnSave");
+  isSaving = true;
+  if (btnSave) { btnSave.disabled = true; btnSave.textContent = "Guardando..."; }
 
-  const dupPerfil = venta.perfil && existentes.some(
-    v => (v.perfil || "").trim().toLowerCase() === venta.perfil.toLowerCase()
-  );
+  try {
+    const existentes = await safeQuery(
+      supabase
+        .from("ventas")
+        .select("id_cliente, perfil, fecha_vencimiento")
+        .ilike("usuario_correo", venta.usuario_correo)
+        .eq("id_servicio", venta.id_servicio)
+    );
 
-  const dupExacta = existentes.some(
-    v => v.id_cliente === venta.id_cliente && v.fecha_vencimiento === venta.fecha_vencimiento
-  );
+    const dupPerfil = venta.perfil && existentes.some(
+      v => (v.perfil || "").trim().toLowerCase() === venta.perfil.toLowerCase()
+    );
 
-  if (dupPerfil) {
-    const seguir = confirm(`⚠️ Ya existe una venta con el correo "${venta.usuario_correo}" y perfil "${venta.perfil}".\n\n¿Deseas guardarla de todos modos?`);
-    if (!seguir) return;
-  } else if (dupExacta) {
-    const seguir = confirm(`⚠️ Ya existe una venta registrada para este cliente con el mismo correo y fecha de vencimiento.\n\n¿Deseas guardarla de todos modos?`);
-    if (!seguir) return;
-  }
+    const dupExacta = existentes.some(
+      v => v.id_cliente === venta.id_cliente && v.fecha_vencimiento === venta.fecha_vencimiento
+    );
 
-  const { error } = await supabase.from("ventas").insert([venta]);
+    if (dupPerfil) {
+      if (!confirm(`⚠️ Ya existe una venta con el correo "${venta.usuario_correo}" y perfil "${venta.perfil}".\n\n¿Deseas guardarla de todos modos?`)) return;
+    } else if (dupExacta) {
+      if (!confirm(`⚠️ Ya existe una venta registrada para este cliente con el mismo correo y fecha de vencimiento.\n\n¿Deseas guardarla de todos modos?`)) return;
+    }
 
-  if (error) {
-    console.error(error);
-    return alert("Error al guardar la venta: " + error.message);
-  }
+    const { error } = await supabase.from("ventas").insert([venta]);
+    if (error) {
+      console.error(error);
+      return alert("Error al guardar la venta: " + error.message);
+    }
 
-  alert("✔ Venta registrada correctamente.");
-
-   const nombreCliente = todosLosClientes.find(c => c.id_cliente === venta.id_cliente)?.nombre || "Sin cliente";
+    const nombreCliente = todosLosClientes.find(c => c.id_cliente === venta.id_cliente)?.nombre || "Sin cliente";
     mostrarToastVenta({
       cliente: nombreCliente,
       cuenta: `${venta.plataforma} (${venta.usuario_correo})`,
       fecha: venta.fecha_vencimiento
     });
+  } finally {
+    isSaving = false;
+    if (btnSave) { btnSave.disabled = false; btnSave.textContent = "💾 Guardar"; }
+  }
 };
 
 /* =========================
@@ -524,22 +527,10 @@ function construirFormatoEntrega() {
   const lineasCaja = [];
   lineasCaja.push(`  👤 _USUARIO:_\n  \`${correo}\``);
 
-  if (contrasena) {
-    lineasCaja.push(`  🔐 _CONTRASEÑA:_\n  \`${contrasena}\``);
-  }
-
-  if (perfil) {
-    const etiquetaPerfil = esChatGPT ? "📂 _PROYECTO:_" : "👤 _PERFIL:_";
-    lineasCaja.push(`  ${etiquetaPerfil} ${perfil}`);
-  }
-
-  if (pin) {
-    lineasCaja.push(`  🔢 _PIN:_ \`${pin}\``);
-  }
-
-  if (idFormato) {
-    lineasCaja.push(`  🆔 _ID:_ \`${idFormato}\``);
-  }
+  if (contrasena) lineasCaja.push(`  🔐 _CONTRASEÑA:_\n  \`${contrasena}\``);
+  if (perfil)     lineasCaja.push(`  ${esChatGPT ? "📂 _PROYECTO:_" : "👤 _PERFIL:_"} ${perfil}`);
+  if (pin)        lineasCaja.push(`  🔢 _PIN:_ \`${pin}\``);
+  if (idFormato)  lineasCaja.push(`  🆔 _ID:_ \`${idFormato}\``);
 
   let reglas = (servObj?.reglas || "").trim();
   if (!reglas) {
@@ -620,7 +611,7 @@ window.limpiar = () => {
 };
 
 /* =========================
-   TOAST FLOTANTE (3s, deslizable a la derecha o con X)
+   TOAST FLOTANTE (5s, deslizable a la derecha o con X)
 ========================= */
 function mostrarToastVenta({ cliente, cuenta, fecha }) {
   let container = document.getElementById("toastContainer");
@@ -637,8 +628,8 @@ function mostrarToastVenta({ cliente, cuenta, fecha }) {
     <div class="sale-toast-body">
       <div class="sale-toast-title">Venta registrada</div>
       <div class="sale-toast-meta">
-        <b>${cliente || "Sin cliente"}</b> · ${cuenta || "-"}<br>
-        Vence: ${fecha || "-"}
+        <b>${escapeHtml(cliente || "Sin cliente")}</b> · ${escapeHtml(cuenta || "-")}<br>
+        Vence: ${escapeHtml(fecha || "-")}
       </div>
     </div>
     <button type="button" class="sale-toast-close" aria-label="Cerrar">✕</button>
@@ -657,9 +648,7 @@ function mostrarToastVenta({ cliente, cuenta, fecha }) {
 
   toast.querySelector(".sale-toast-close").addEventListener("click", cerrar);
 
-  // Deslizar hacia la derecha para cerrar
-  let startX = 0;
-  let deltaX = 0;
+  let startX = 0, deltaX = 0;
   toast.addEventListener("touchstart", (e) => {
     startX = e.touches[0].clientX;
     deltaX = 0;
@@ -676,12 +665,8 @@ function mostrarToastVenta({ cliente, cuenta, fecha }) {
 
   toast.addEventListener("touchend", () => {
     toast.style.transition = "transform 0.25s ease, opacity 0.25s ease";
-    if (deltaX > 70) {
-      cerrar();
-    } else {
-      toast.style.transform = "";
-      toast.style.opacity = "";
-    }
+    if (deltaX > 70) cerrar();
+    else { toast.style.transform = ""; toast.style.opacity = ""; }
   });
 
   setTimeout(cerrar, 5000);
