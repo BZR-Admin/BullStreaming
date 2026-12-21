@@ -487,7 +487,7 @@ window.confirmarRenovar = async (entregar = true) => {
   const updatePayload = {
     fecha_vencimiento: nuevaFecha,
     tipo_registro: "Renovación",
-    updated_at: new Date().toISOString()
+    updated_at: new Date().toISOString(),
     ultima_venta_at: new Date().toISOString()
   };
 
@@ -622,7 +622,7 @@ window.eliminar = async (id) => {
   openCards.delete(id);
   await reloadPreservingUI(false);
 
-  mostrarToastEliminado({
+  mostrarToast({
     cliente: cliente.nombre,
     cuenta: `${safe(venta.plataforma)} (${safe(venta.usuario_correo)})`,
     fecha: formatDate(venta.fecha_vencimiento)
@@ -766,14 +766,6 @@ function applyCurrentView(resetLimit = false) {
     data = data.filter(v => v.plataforma === platform.value);
   }
 
-  if (sort?.value === "ultimas_ventas") {
-    data.sort((a, b) => {
-      const ta = new Date(a.ultima_venta_at || a.fecha_registro || 0).getTime();
-      const tb = new Date(b.ultima_venta_at || b.fecha_registro || 0).getTime();
-      return tb - ta;
-    });
-  } else if (sort?.value === "ultimos_cambios") {
-    
   if (tipoReg?.value) {
     data = data.filter(v => {
       const tr = safe(v.tipo_registro) === "Renovación" ? "Renovación" : "Nuevo";
@@ -781,7 +773,13 @@ function applyCurrentView(resetLimit = false) {
     });
   }
 
-  if (sort?.value === "ultimos_cambios") {
+  if (sort?.value === "ultimas_ventas") {
+    data.sort((a, b) => {
+      const ta = new Date(a.ultima_venta_at || a.fecha_registro || 0).getTime();
+      const tb = new Date(b.ultima_venta_at || b.fecha_registro || 0).getTime();
+      return tb - ta;
+    });
+  } else if (sort?.value === "ultimos_cambios") {
     data.sort((a, b) => {
       const ta = new Date(a.updated_at || a.fecha_registro || 0).getTime();
       const tb = new Date(b.updated_at || b.fecha_registro || 0).getTime();
