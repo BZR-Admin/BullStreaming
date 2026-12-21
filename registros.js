@@ -60,13 +60,12 @@ function normalizar(str) {
 
 // Escape rápido sin crear nodos DOM (elimina el lag al buscar)
 function escapeHtml(value) {
-  return safe(value).replace(/[&<>"']/g, ch => ({
-    "&": "&",
-    "<": "<",
-    ">": ">",
-    '"': """,
-    "'": "'"
-  }[ch]));
+  return safe(value)
+    .replace(/&/g, "&" + "amp;")
+    .replace(/</g, "&" + "lt;")
+    .replace(/>/g, "&" + "gt;")
+    .replace(/"/g, "&" + "quot;")
+    .replace(/'/g, "&" + "#39;");
 }
 
 function getVentaById(id) {
