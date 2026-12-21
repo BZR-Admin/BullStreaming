@@ -27,7 +27,6 @@ async function init() {
   setupFilters();
   setupEditarForm();
 
-  // Carga las 4 tablas en paralelo para abrir mucho más rápido
   await Promise.all([
     loadClientes(),
     loadServicios(),
@@ -58,7 +57,6 @@ function normalizar(str) {
     .replace(/[^a-z0-9]/g, "");
 }
 
-// Escape rápido sin crear nodos DOM (elimina el lag al buscar)
 function escapeHtml(value) {
   return safe(value)
     .replace(/&/g, "&" + "amp;")
@@ -161,7 +159,6 @@ async function loadVentasDataOnly() {
   ventas = Array.isArray(data) ? data : [];
 }
 
-// Recarga manteniendo posición de scroll y tarjetas abiertas
 async function reloadPreservingUI(reloadCuentas = false) {
   const scrollY = window.scrollY;
   if (reloadCuentas) {
@@ -294,6 +291,7 @@ function buildCardHtml(v) {
           ${passActual ? `<p><b>Clave:</b> ${escapeHtml(passActual)}</p>` : ""}
           <p><b>Perfil:</b> ${escapeHtml(v.perfil || "-")}</p>
           ${safe(v.pin) ? `<p><b>PIN:</b> ${escapeHtml(v.pin)}</p>` : ""}
+          ${safe(v.id_formato) ? `<p><b>ID:</b> ${escapeHtml(v.id_formato)}</p>` : ""}
           <p><b>Vencimiento:</b> ${escapeHtml(fechaVencimiento)}</p>
         </div>
 
@@ -418,6 +416,9 @@ function construirFormatoEntrega(venta, fechaIso, contrasena) {
   if (safe(venta.pin)) {
     lineasCaja.push(`  🔢 _PIN:_ \`${safe(venta.pin)}\``);
   }
+  if (safe(venta.id_formato)) {
+    lineasCaja.push(`  🆔 _ID:_ \`${safe(venta.id_formato)}\``);
+  }
 
   let reglas = safe(conf?.reglas);
   if (!reglas) {
@@ -445,7 +446,6 @@ ${reglas}
 🍿 _GRACIAS POR CONFIAR EN BULL STREAMING_`;
 }
 
-// Reenviar / entregar formato en cualquier momento sin renovar ni borrar
 window.entregarFormato = async (idVenta) => {
   const venta = getVentaById(idVenta);
   if (!venta) return;
@@ -484,14 +484,14 @@ window.confirmarRenovar = async (entregar = true) => {
   const venta = getVentaById(id);
   if (!venta) return;
 
+  const nowIso = new Date().toISOString();
   const updatePayload = {
     fecha_vencimiento: nuevaFecha,
     tipo_registro: "Renovación",
-    updated_at: new Date().toISOString(),
-    ultima_venta_at: new Date().toISOString()
+    updated_at: nowIso,
+    ultima_venta_at: nowIso
   };
 
-  // Si es VI, guardamos la contraseña en la tabla ventas para futuras renovaciones
   if (!esVentaCuentaPropia(venta) && contrasena) {
     updatePayload.contrasena = contrasena;
   }
@@ -516,7 +516,6 @@ window.confirmarRenovar = async (entregar = true) => {
   });
 
   if (entregar) {
-    const cliente = getCliente(venta);
     const tel = safe(cliente.whatsapp).replace(/\D/g, "");
     const msg = construirFormatoEntrega(venta, nuevaFecha, contrasena);
 
@@ -539,6 +538,7 @@ window.editar = (id) => {
   document.getElementById("editContrasena").value       = obtenerContrasenaVenta(venta);
   document.getElementById("editPerfil").value           = safe(venta.perfil);
   document.getElementById("editPin").value              = safe(venta.pin);
+  document.getElementById("editIdFormato").value        = safe(venta.id_formato);
   document.getElementById("editFechaVencimiento").value = formatDate(venta.fecha_vencimiento);
   document.getElementById("editGanancia").value         = venta.ganancia ?? "";
 
@@ -554,6 +554,7 @@ function setupEditarForm() {
     const contrasena = document.getElementById("editContrasena").value.trim();
     const perfil     = document.getElementById("editPerfil").value.trim();
     const pin        = document.getElementById("editPin").value.trim();
+    const idFormato  = document.getElementById("editIdFormato").value.trim();
     const fecha      = document.getElementById("editFechaVencimiento").value;
     const ganancia   = document.getElementById("editGanancia").value;
 
@@ -564,7 +565,6 @@ function setupEditarForm() {
     const passAnterior = obtenerContrasenaVenta(venta);
     let actualizoCuentaPropia = false;
 
-    // Manejo inteligente de contraseña según VCP o VI
     if (esVCP && contrasena !== passAnterior) {
       const confirmar = confirm(
         "⚠️ Esta venta pertenece a una Cuenta Propia (VCP).\n\n¿Estás de acuerdo en cambiar la contraseña de la CUENTA COMPLETA?"
@@ -587,6 +587,7 @@ function setupEditarForm() {
       usuario_correo: correo,
       perfil,
       pin: pin || null,
+      id_formato: idFormato || null,
       fecha_vencimiento: fecha,
       ganancia: ganancia === "" ? venta.ganancia : parseFloat(ganancia),
       updated_at: new Date().toISOString()
@@ -699,7 +700,6 @@ function setupFilters() {
   const sort = document.getElementById("sortBy");
   const container = document.getElementById("container");
 
-  // Micro-pausa de 200ms al escribir para eliminar el lag
   search?.addEventListener("input", () => {
     clearTimeout(searchTimer);
     searchTimer = setTimeout(() => applyCurrentView(true), 200);
@@ -756,6 +756,7 @@ function applyCurrentView(resetLimit = false) {
         v.usuario_correo,
         v.perfil,
         v.pin,
+        v.id_formato,
         formatDate(v.fecha_registro),
         formatDate(v.fecha_vencimiento)
       ].map(safe).join(" ").toLowerCase();
@@ -781,7 +782,6 @@ function applyCurrentView(resetLimit = false) {
       const tb = new Date(b.ultima_venta_at).getTime() || parseDate(b.fecha_registro)?.getTime() || 0;
       return tb - ta;
     });
-  
   } else if (sort?.value === "ultimos_cambios") {
     data.sort((a, b) => {
       const ta = new Date(a.updated_at || a.fecha_registro || 0).getTime();
