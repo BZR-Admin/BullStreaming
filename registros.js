@@ -775,10 +775,11 @@ function applyCurrentView(resetLimit = false) {
 
   if (sort?.value === "ultimas_ventas") {
     data.sort((a, b) => {
-      const ta = new Date(a.ultima_venta_at || a.fecha_registro || 0).getTime();
-      const tb = new Date(b.ultima_venta_at || b.fecha_registro || 0).getTime();
+      const ta = new Date(a.ultima_venta_at).getTime() || parseDate(a.fecha_registro)?.getTime() || 0;
+      const tb = new Date(b.ultima_venta_at).getTime() || parseDate(b.fecha_registro)?.getTime() || 0;
       return tb - ta;
     });
+  
   } else if (sort?.value === "ultimos_cambios") {
     data.sort((a, b) => {
       const ta = new Date(a.updated_at || a.fecha_registro || 0).getTime();
