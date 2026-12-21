@@ -488,6 +488,7 @@ window.confirmarRenovar = async (entregar = true) => {
     fecha_vencimiento: nuevaFecha,
     tipo_registro: "Renovación",
     updated_at: new Date().toISOString()
+    ultima_venta_at: new Date().toISOString()
   };
 
   // Si es VI, guardamos la contraseña en la tabla ventas para futuras renovaciones
@@ -504,6 +505,15 @@ window.confirmarRenovar = async (entregar = true) => {
 
   document.getElementById("modalRenovar").close();
   await reloadPreservingUI(false);
+
+  const cliente = getCliente(venta);
+  mostrarToast({
+    tipo: "success",
+    titulo: "Venta renovada",
+    cliente: cliente.nombre,
+    cuenta: `${safe(venta.plataforma)} (${safe(venta.usuario_correo)})`,
+    fecha: nuevaFecha
+  });
 
   if (entregar) {
     const cliente = getCliente(venta);
@@ -619,7 +629,7 @@ window.eliminar = async (id) => {
   });
 };
 
-function mostrarToastEliminado({ cliente, cuenta, fecha }) {
+function mostrarToast({ tipo = "success", titulo = "Venta renovada", cliente, cuenta, fecha }) {
   let container = document.getElementById("toastContainer");
   if (!container) {
     container = document.createElement("div");
@@ -627,15 +637,16 @@ function mostrarToastEliminado({ cliente, cuenta, fecha }) {
     document.body.appendChild(container);
   }
 
+  const esRojo = tipo === "danger";
   const toast = document.createElement("div");
-  toast.className = "sale-toast danger";
+  toast.className = `sale-toast${esRojo ? " danger" : ""}`;
   toast.innerHTML = `
-    <div class="sale-toast-icon">✕</div>
+    <div class="sale-toast-icon">${esRojo ? "✕" : "✓"}</div>
     <div class="sale-toast-body">
-      <div class="sale-toast-title">Registro eliminado</div>
+      <div class="sale-toast-title">${escapeHtml(titulo)}</div>
       <div class="sale-toast-meta">
         <b>${escapeHtml(cliente || "Sin cliente")}</b> · ${escapeHtml(cuenta || "-")}<br>
-        Vencía: ${escapeHtml(fecha || "-")}
+        ${esRojo ? "Vencía" : "Vence"}: ${escapeHtml(fecha || "-")}
       </div>
     </div>
     <button type="button" class="sale-toast-close" aria-label="Cerrar">✕</button>
@@ -755,6 +766,14 @@ function applyCurrentView(resetLimit = false) {
     data = data.filter(v => v.plataforma === platform.value);
   }
 
+  if (sort?.value === "ultimas_ventas") {
+    data.sort((a, b) => {
+      const ta = new Date(a.ultima_venta_at || a.fecha_registro || 0).getTime();
+      const tb = new Date(b.ultima_venta_at || b.fecha_registro || 0).getTime();
+      return tb - ta;
+    });
+  } else if (sort?.value === "ultimos_cambios") {
+    
   if (tipoReg?.value) {
     data = data.filter(v => {
       const tr = safe(v.tipo_registro) === "Renovación" ? "Renovación" : "Nuevo";
