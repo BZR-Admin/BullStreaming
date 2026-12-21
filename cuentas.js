@@ -12,6 +12,13 @@ let clientesMap = {};
 let proveedoresMap = {};
 let serviciosMap = {};
 
+// Estado de UI (sin lag + mantiene tarjetas abiertas y scroll)
+const openCards = new Set();
+const PAGE_SIZE = 50;
+let currentFiltered = [];
+let visibleLimit = PAGE_SIZE;
+let searchTimer = null;
+
 async function init() {
   const user = await requireAuth();
   if (!user) return;
@@ -20,19 +27,22 @@ async function init() {
   setupModalClose();
   setupClienteSearchModal();
   setupEditarCliente();
-  setupEditarCuentaFecha();
+  setupRenovarCuenta();
+  setupEditarCuenta();
   setupEditarBoot();
 
+  // Carga las 6 tablas en paralelo para abrir al instante
   await Promise.all([
     loadClientes(),
     loadProveedores(),
     loadServicios(),
-    loadBoots()
+    loadBoots(),
+    loadVentas(),
+    loadCuentasDataOnly()
   ]);
 
-  await loadVentas();
-  await loadCuentas();
-
+  setupPlatformOptions();
+  applyView(true);
   handleDeepLink();
 }
 
@@ -49,6 +59,15 @@ function normalizar(str) {
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .replace(/[^a-z0-9]/g, "");
+}
+
+function escapeHtml(value) {
+  return safe(value)
+    .replace(/&/g, "&" + "amp;")
+    .replace(/</g, "&" + "lt;")
+    .replace(/>/g, "&" + "gt;")
+    .replace(/"/g, "&" + "quot;")
+    .replace(/'/g, "&" + "#39;");
 }
 
 function parseDate(v) {
@@ -70,6 +89,7 @@ function diffDays(v) {
   d.setHours(0, 0, 0, 0);
   return Math.round((d - today) / 86400000);
 }
+
 function colorByDate(v) {
   const d = diffDays(v);
   if (d <= 0) return "red";
@@ -81,7 +101,7 @@ function colorByDate(v) {
    LOAD DATA
 ========================= */
 async function loadClientes() {
-  const { data } = await supabase.from("clientes").select("*");
+  const { data } = await supabase.from("clientes").select("id_cliente, nombre, whatsapp");
   clientes = data || [];
   clientesMap = Object.fromEntries(clientes.map(c => [c.id_cliente, c]));
 }
@@ -108,11 +128,22 @@ async function loadBoots() {
   boots = data || [];
 }
 
-async function loadCuentas() {
+async function loadCuentasDataOnly() {
   const { data } = await supabase.from("cuentas_propias").select("*");
   cuentas = data || [];
+}
+
+// Recarga manteniendo tarjetas abiertas y posición de scroll
+async function reloadPreservingUI({ reloadCuentas = true, reloadVentas = false } = {}) {
+  const scrollY = window.scrollY;
+  const tasks = [];
+  if (reloadCuentas) tasks.push(loadCuentasDataOnly());
+  if (reloadVentas)  tasks.push(loadVentas());
+  await Promise.all(tasks);
+
   setupPlatformOptions();
-  applyView();
+  applyView(false);
+  requestAnimationFrame(() => window.scrollTo(0, scrollY));
 }
 
 /* =========================
@@ -122,9 +153,6 @@ function getCorreo(c)     { return safe(c.correo_cuenta); }
 function getServicio(c)   { return serviciosMap[c.id_servicio]; }
 function getPlataforma(c) { return serviciosMap[c.id_servicio]?.plataforma || ""; }
 
-/* =========================
-   DISPONIBILIDAD Y CLIENTES (separados por correo + id_servicio)
-========================= */
 function getClientes(c) {
   const correoNorm = getCorreo(c).toLowerCase();
   const platRaw    = getPlataforma(c);
@@ -140,20 +168,14 @@ function getClientes(c) {
     const raizVenta = normalizar(vPlatRaw.split(/[\s+]+/)[0]);
 
     if (platNorm && vPlatNorm) {
-      if (vPlatNorm === platNorm || vPlatNorm.includes(platNorm) || platNorm.includes(vPlatNorm)) {
-        return true;
-      }
-      if (raizCuenta.length >= 3 && raizCuenta === raizVenta) {
-        return true;
-      }
+      if (vPlatNorm === platNorm || vPlatNorm.includes(platNorm) || platNorm.includes(vPlatNorm)) return true;
+      if (raizCuenta.length >= 3 && raizCuenta === raizVenta) return true;
     }
 
-    // Si la venta vieja no tiene plataforma guardada, solo la suma si ese correo no está repetido en otra cuenta
     if (!vPlatNorm) {
       const mismasCuentas = cuentas.filter(x => getCorreo(x).toLowerCase() === correoNorm);
       return mismasCuentas.length === 1;
     }
-
     return false;
   });
 }
@@ -165,141 +187,148 @@ function getDisponibilidad(c) {
 }
 
 /* =========================
-   RENDER
+   RENDER (POR BLOQUES DE 50)
 ========================= */
-function render(data) {
-  const container = document.getElementById("container");
-  container.innerHTML = "";
+function buildCardHtml(c) {
+  const id             = safe(c.id_cuenta);
+  const correo         = getCorreo(c);
+  const contrasena     = safe(c.contrasena);
+  const servicio       = getServicio(c);
+  const disp           = getDisponibilidad(c);
+  const clientesCuenta = getClientes(c);
+  const color          = colorByDate(c.fecha_vencimiento);
+  const isOpen         = openCards.has(id);
 
-  data.forEach(c => {
-    const correo         = getCorreo(c);
-    const contrasena     = safe(c.contrasena);
-    const servicio       = getServicio(c);
-    const disp           = getDisponibilidad(c);
-    const clientesCuenta = getClientes(c);
-    const color          = colorByDate(c.fecha_vencimiento);
+  const tipoReg   = safe(c.tipo_registro) === "Renovación" ? "Renovación" : "Nuevo";
+  const tipoClase = tipoReg === "Renovación" ? "renovacion" : "nuevo";
 
-    const idBoot   = safe(c.id_boot);
-    const linkBoot = safe(c.link_boot);
-    const provBoot = safe(c.proveedor_boot);
+  const idBoot   = safe(c.id_boot);
+  const linkBoot = safe(c.link_boot);
+  const provBoot = safe(c.proveedor_boot);
 
-    const passHtml = contrasena ? `
-      <div class="boot-block">
-        <div class="boot-row">
-          <span class="boot-label">🔐 Clave</span>
-          <div class="boot-value-wrap">
-            <span class="boot-value">${contrasena}</span>
-            <button class="btn-copy" type="button" onclick="copyText('${contrasena.replace(/'/g, "\\'")}', this)" title="Copiar clave">📋</button>
-          </div>
+  const passHtml = contrasena ? `
+    <div class="boot-block">
+      <div class="boot-row">
+        <span class="boot-label">🔐 Clave</span>
+        <div class="boot-value-wrap">
+          <span class="boot-value">${escapeHtml(contrasena)}</span>
+          <button class="btn-copy" type="button" data-copy="${escapeHtml(contrasena)}" title="Copiar clave">📋</button>
         </div>
       </div>
-    ` : "";
+    </div>
+  ` : "";
 
-    const bootHtml = (idBoot || linkBoot || provBoot) ? `
-      <div class="boot-block">
-        ${provBoot ? `
-          <div class="boot-row">
-            <span class="boot-label">🖥️ Boot</span>
-            <span style="margin-left:auto; font-size:13px; font-weight:600; color:rgba(255,255,255,0.7);">${provBoot}</span>
+  const bootHtml = (idBoot || linkBoot || provBoot) ? `
+    <div class="boot-block">
+      ${provBoot ? `
+        <div class="boot-row">
+          <span class="boot-label">🖥️ Boot</span>
+          <span style="margin-left:auto; font-size:13px; font-weight:600; color:rgba(255,255,255,0.7);">${escapeHtml(provBoot)}</span>
+        </div>
+      ` : ""}
+      ${idBoot ? `
+        <div class="boot-row">
+          <span class="boot-label">🔑 ID Boot</span>
+          <div class="boot-value-wrap">
+            <span class="boot-value">${escapeHtml(idBoot)}</span>
+            <button class="btn-copy" type="button" data-copy="${escapeHtml(idBoot)}" title="Copiar ID">📋</button>
           </div>
-        ` : ""}
-        ${idBoot ? `
-          <div class="boot-row">
-            <span class="boot-label">🔑 ID Boot</span>
-            <div class="boot-value-wrap">
-              <span class="boot-value">${idBoot}</span>
-              <button class="btn-copy" type="button" onclick="copyText('${idBoot.replace(/'/g, "\\'")}', this)" title="Copiar ID">📋</button>
-            </div>
-          </div>
-        ` : ""}
-        ${linkBoot ? `
-          <div class="boot-row">
-            <span class="boot-label">🔗 Link</span>
-            <a class="boot-link" href="${linkBoot}" target="_blank" rel="noopener">Abrir boot ↗</a>
-          </div>
-        ` : ""}
+        </div>
+      ` : ""}
+      ${linkBoot ? `
+        <div class="boot-row">
+          <span class="boot-label">🔗 Link</span>
+          <a class="boot-link" href="${escapeHtml(linkBoot)}" target="_blank" rel="noopener">Abrir boot ↗</a>
+        </div>
+      ` : ""}
+    </div>
+  ` : "";
+
+  const clientesHtml = clientesCuenta.map(v => `
+    <div class="cliente-row">
+      <span>
+        ${escapeHtml(clientesMap[v.id_cliente]?.nombre || "Sin cliente")}
+        - ${escapeHtml(v.perfil)}${v.pin ? ` (PIN: ${escapeHtml(v.pin)})` : ""}
+        - ${escapeHtml(v.fecha_vencimiento)}
+      </span>
+      <div style="display:flex; gap:6px;">
+        <button type="button" data-action="entregar-venta" data-id="${escapeHtml(v.id_venta)}" title="Enviar formato">📲</button>
+        <button type="button" data-action="editar-venta" data-id="${escapeHtml(v.id_venta)}">Editar</button>
+        <button type="button" data-action="eliminar-venta" data-id="${escapeHtml(v.id_venta)}">Eliminar</button>
       </div>
-    ` : "";
+    </div>
+  `).join("");
 
-    const card = document.createElement("div");
-    card.className = `card ${color}`;
-    card.dataset.correo = correo.toLowerCase();
-
-    card.innerHTML = `
+  return `
+    <div class="card ${color}" data-id-cuenta="${escapeHtml(id)}" data-correo="${escapeHtml(correo.toLowerCase())}">
       <div class="card-header">
         <div>
-          <h3>${getPlataforma(c)}</h3>
-          <p><b>Correo:</b> ${correo}</p>
-          <p><b>Proveedor:</b> ${c.proveedor}</p>
-          <p>${servicio?.servicio || "Servicio"}</p>
-          <p><b>Vence:</b> ${c.fecha_vencimiento}</p>
+          <h3>${escapeHtml(getPlataforma(c))}</h3>
+          <p><b>Correo:</b> ${escapeHtml(correo)}</p>
+          <p><b>Proveedor:</b> ${escapeHtml(c.proveedor)}</p>
+          <p>${escapeHtml(servicio?.servicio || "Servicio")}</p>
+          <p><b>Vence:</b> ${escapeHtml(c.fecha_vencimiento)}</p>
         </div>
-        <div style="text-align:right;">
-          <div class="status ${disp.full ? "red" : "green"}"></div>
-          <p>${disp.usadas}/${disp.max}</p>
+        <div class="status-col">
+          <div style="display:flex; align-items:center; gap:6px;">
+            <div class="status ${disp.full ? "red" : "green"}"></div>
+            <p style="margin:0;">${disp.usadas}/${disp.max}</p>
+          </div>
+          <span class="reg-badge ${tipoClase}">${tipoReg}</span>
         </div>
       </div>
 
-      <div class="card-body hidden">
-
+      <div class="card-body ${isOpen ? "" : "hidden"}">
         ${passHtml}
         ${bootHtml}
 
         <div class="btn-grid">
-          <button type="button" onclick="whatsappProveedor('${c.id_cuenta}')">WhatsApp</button>
-          <button type="button" onclick="editarCorreo('${c.id_cuenta}')">Editar correo</button>
-          <button type="button" onclick="editarContrasena('${c.id_cuenta}')">Editar clave</button>
-          <button type="button" onclick="editarFecha('${c.id_cuenta}')">Editar fecha</button>
-          <button type="button" onclick="editarBoot('${c.id_cuenta}')">Editar boot</button>
-          <button type="button" onclick="eliminarCuenta('${c.id_cuenta}')">Eliminar</button>
+          <button type="button" data-action="renovar-cuenta" data-id="${escapeHtml(id)}">🔁 Renovar</button>
+          <button type="button" data-action="editar-cuenta" data-id="${escapeHtml(id)}">✏️ Editar cuenta</button>
+          <button type="button" data-action="whatsapp-prov" data-id="${escapeHtml(id)}">💬 Proveedor</button>
+          <button type="button" data-action="editar-boot" data-id="${escapeHtml(id)}">🖥️ Boot</button>
+          <button type="button" data-action="eliminar-cuenta" data-id="${escapeHtml(id)}">🗑️ Eliminar</button>
         </div>
 
         <hr>
 
         <h4>Clientes</h4>
-
-        ${clientesCuenta.map(v => `
-          <div class="cliente-row">
-            <span>
-              ${clientesMap[v.id_cliente]?.nombre || "Sin cliente"}
-              - ${v.perfil}${v.pin ? ` (PIN: ${v.pin})` : ""}
-              - ${v.fecha_vencimiento}
-            </span>
-            <div>
-              <button type="button" onclick="editarVenta('${v.id_venta}')">Editar</button>
-              <button type="button" onclick="eliminarVenta('${v.id_venta}')">Eliminar</button>
-            </div>
-          </div>
-        `).join("")}
+        ${clientesHtml || `<p style="opacity:0.5; font-size:13px;">Sin clientes asignados.</p>`}
 
         ${!disp.full ? `
-          <button type="button" onclick="abrirModal('${c.id_cuenta}')" style="width:100%; margin-top:10px;">
+          <button type="button" data-action="agregar-cliente" data-id="${escapeHtml(id)}" style="width:100%; margin-top:10px;">
             + Agregar cliente
           </button>
         ` : ""}
-
       </div>
-    `;
-
-    container.appendChild(card);
-  });
-
-  setupToggle();
+    </div>
+  `;
 }
 
-/* =========================
-   COPY HELPER
-========================= */
-window.copyText = async (text, btn) => {
-  try {
-    await navigator.clipboard.writeText(text);
-    const orig = btn.textContent;
-    btn.textContent = "✅";
-    setTimeout(() => btn.textContent = orig, 1500);
-  } catch {
-    alert("No se pudo copiar.");
+function render(data) {
+  const container = document.getElementById("container");
+  if (!container) return;
+
+  if (!data.length) {
+    container.innerHTML = `
+      <div class="card">
+        <h3>Sin cuentas encontradas</h3>
+        <p>No hay resultados para la búsqueda o filtro actual.</p>
+      </div>
+    `;
+    return;
   }
-};
+
+  const slice = data.slice(0, visibleLimit);
+  let html = slice.map(buildCardHtml).join("");
+
+  if (data.length > visibleLimit) {
+    const restantes = data.length - visibleLimit;
+    html += `<button type="button" id="btnLoadMore" class="btn-load-more">Mostrar más (${restantes} restantes)</button>`;
+  }
+
+  container.innerHTML = html;
+}
 
 /* =========================
    DEEP LINK
@@ -310,10 +339,19 @@ function handleDeepLink() {
   if (!correoParam) return;
 
   const target = correoParam.trim().toLowerCase();
-  const card = [...document.querySelectorAll(".card")]
-    .find(el => el.dataset.correo === target);
+  const idx = currentFiltered.findIndex(c => getCorreo(c).toLowerCase() === target);
+  if (idx === -1) return;
 
+  if (idx >= visibleLimit) {
+    visibleLimit = idx + 10;
+    render(currentFiltered);
+  }
+
+  const card = document.querySelector(`.card[data-correo="${CSS.escape(target)}"]`);
   if (!card) return;
+
+  const id = card.dataset.idCuenta;
+  if (id) openCards.add(id);
   card.querySelector(".card-body")?.classList.remove("hidden");
   card.scrollIntoView({ behavior: "smooth", block: "center" });
   card.classList.add("highlight");
@@ -321,38 +359,130 @@ function handleDeepLink() {
 }
 
 /* =========================
-   TOGGLE
+   RENOVAR CUENTA RÁPIDO
 ========================= */
-function setupToggle() {
-  document.querySelectorAll(".card-header").forEach(el => {
-    el.onclick = () => {
-      el.parentElement.querySelector(".card-body").classList.toggle("hidden");
-    };
+function abrirRenovarCuenta(id) {
+  const c = cuentas.find(x => x.id_cuenta === id);
+  if (!c) return;
+  document.getElementById("renovarCuentaId").value    = id;
+  document.getElementById("renovarCuentaFecha").value = c.fecha_vencimiento || "";
+  document.getElementById("modalRenovarCuenta").showModal();
+}
+
+function setupRenovarCuenta() {
+  document.getElementById("formRenovarCuenta")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const id    = document.getElementById("renovarCuentaId").value;
+    const fecha = document.getElementById("renovarCuentaFecha").value;
+    const c     = cuentas.find(x => x.id_cuenta === id);
+    if (!c || !fecha) return;
+
+    const { error } = await supabase
+      .from("cuentas_propias")
+      .update({
+        fecha_vencimiento: fecha,
+        tipo_registro: "Renovación",
+        updated_at: new Date().toISOString()
+      })
+      .eq("id_cuenta", id);
+
+    if (error) return alert("Error al renovar cuenta: " + error.message);
+
+    document.getElementById("modalRenovarCuenta").close();
+    await reloadPreservingUI({ reloadCuentas: true });
+
+    mostrarToast({
+      tipo: "success",
+      titulo: "Cuenta renovada",
+      cliente: getPlataforma(c),
+      cuenta: getCorreo(c),
+      fecha
+    });
   });
 }
 
 /* =========================
-   EDITAR CONTRASEÑA
+   EDITAR CUENTA COMPLETA (Servicio/Plataforma, Correo, Clave, Fecha)
 ========================= */
-window.editarContrasena = async (id) => {
+function abrirEditarCuenta(id) {
   const c = cuentas.find(x => x.id_cuenta === id);
   if (!c) return;
-  const nueva = prompt("Nueva contraseña de la cuenta:", safe(c.contrasena));
-  if (nueva === null) return;
 
-  const { error } = await supabase
-    .from("cuentas_propias")
-    .update({ contrasena: nueva.trim() || null })
-    .eq("id_cuenta", id);
+  const sel = document.getElementById("editCuentaServicio");
+  const ordenados = [...servicios].sort((a, b) =>
+    `${a.plataforma} ${a.servicio}`.localeCompare(`${b.plataforma} ${b.servicio}`, "es", { sensitivity: "base" })
+  );
 
-  if (error) return alert("Error al actualizar contraseña: " + error.message);
-  await loadCuentas();
-};
+  sel.innerHTML = ordenados.map(s => `
+    <option value="${escapeHtml(s.id_servicio)}">
+      ${escapeHtml(s.plataforma)} — ${escapeHtml(s.servicio)} (${s.cantidad || 0} perf.)
+    </option>
+  `).join("");
+
+  document.getElementById("editCuentaId").value       = id;
+  sel.value                                           = safe(c.id_servicio);
+  document.getElementById("editCuentaCorreo").value   = getCorreo(c);
+  document.getElementById("editCuentaClave").value    = safe(c.contrasena);
+  document.getElementById("editCuentaFecha").value    = c.fecha_vencimiento || "";
+
+  document.getElementById("modalEditarCuenta").showModal();
+}
+
+function setupEditarCuenta() {
+  document.getElementById("formEditarCuenta")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+
+    const id            = document.getElementById("editCuentaId").value;
+    const nuevoServId   = document.getElementById("editCuentaServicio").value;
+    const nuevoCorreo   = document.getElementById("editCuentaCorreo").value.trim();
+    const nuevaClave    = document.getElementById("editCuentaClave").value.trim();
+    const nuevaFecha    = document.getElementById("editCuentaFecha").value;
+
+    const c = cuentas.find(x => x.id_cuenta === id);
+    if (!c) return;
+
+    const oldCorreo = getCorreo(c);
+    const oldServId = safe(c.id_servicio);
+    const nuevaPlat = serviciosMap[nuevoServId]?.plataforma || getPlataforma(c);
+
+    // 1. Actualizar cuenta propia
+    const { error } = await supabase
+      .from("cuentas_propias")
+      .update({
+        id_servicio: nuevoServId,
+        correo_cuenta: nuevoCorreo,
+        contrasena: nuevaClave || null,
+        fecha_vencimiento: nuevaFecha,
+        updated_at: new Date().toISOString()
+      })
+      .eq("id_cuenta", id);
+
+    if (error) return alert("Error al guardar cuenta: " + error.message);
+
+    // 2. Si cambió correo o servicio/plataforma, actualizar ventas vinculadas
+    let cambioVinculo = (nuevoCorreo !== oldCorreo) || (nuevoServId !== oldServId);
+    if (cambioVinculo) {
+      await supabase
+        .from("ventas")
+        .update({
+          usuario_correo: nuevoCorreo,
+          id_servicio: nuevoServId,
+          plataforma: nuevaPlat,
+          updated_at: new Date().toISOString()
+        })
+        .eq("usuario_correo", oldCorreo)
+        .eq("id_servicio", oldServId);
+    }
+
+    document.getElementById("modalEditarCuenta").close();
+    await reloadPreservingUI({ reloadCuentas: true, reloadVentas: cambioVinculo });
+  });
+}
 
 /* =========================
    EDITAR BOOT
 ========================= */
-window.editarBoot = (id) => {
+function abrirEditarBoot(id) {
   const c = cuentas.find(x => x.id_cuenta === id);
   if (!c) return;
 
@@ -374,20 +504,18 @@ window.editarBoot = (id) => {
   sel.value = safe(c.proveedor_boot);
   const selectedOpt = [...sel.options].find(o => o.value === sel.value);
   document.getElementById("editBootLink").value = selectedOpt?.dataset.link || safe(c.link_boot);
-  document.getElementById("editBootId").value = safe(c.id_boot);
+  document.getElementById("editBootId").value   = safe(c.id_boot);
 
   document.getElementById("modalEditarBoot").showModal();
-};
+}
 
 function setupEditarBoot() {
-  document.getElementById("editBootSelect").addEventListener("change", (e) => {
-    const link = e.target.selectedOptions[0]?.dataset.link || "";
-    document.getElementById("editBootLink").value = link;
+  document.getElementById("editBootSelect")?.addEventListener("change", (e) => {
+    document.getElementById("editBootLink").value = e.target.selectedOptions[0]?.dataset.link || "";
   });
 
-  document.getElementById("formEditarBoot").addEventListener("submit", async (e) => {
+  document.getElementById("formEditarBoot")?.addEventListener("submit", async (e) => {
     e.preventDefault();
-
     const id             = document.getElementById("editBootCuentaId").value;
     const proveedor_boot = document.getElementById("editBootSelect").value || null;
     const link_boot      = document.getElementById("editBootLink").value.trim() || null;
@@ -395,23 +523,19 @@ function setupEditarBoot() {
 
     const { error } = await supabase
       .from("cuentas_propias")
-      .update({ proveedor_boot, link_boot, id_boot })
+      .update({ proveedor_boot, link_boot, id_boot, updated_at: new Date().toISOString() })
       .eq("id_cuenta", id);
 
-    if (error) {
-      console.error(error);
-      return alert("Error al guardar el boot.");
-    }
-
+    if (error) return alert("Error al guardar el boot.");
     document.getElementById("modalEditarBoot").close();
-    await loadCuentas();
+    await reloadPreservingUI({ reloadCuentas: true });
   });
 }
 
 /* =========================
-   MODAL OPEN — AGREGAR CLIENTE
+   AGREGAR CLIENTE
 ========================= */
-window.abrirModal = (idCuenta) => {
+function abrirModalAgregarCliente(idCuenta) {
   document.getElementById("addCuentaId").value = idCuenta;
 
   const searchInput = document.getElementById("addClienteSearch");
@@ -425,11 +549,8 @@ window.abrirModal = (idCuenta) => {
 
   document.getElementById("modalAgregarCliente").showModal();
   setTimeout(() => searchInput?.focus(), 80);
-};
+}
 
-/* =========================
-   BUSCADOR DE CLIENTE EN MODAL
-========================= */
 function setupClienteSearchModal() {
   const input    = document.getElementById("addClienteSearch");
   const dropdown = document.getElementById("addClienteDropdown");
@@ -439,9 +560,7 @@ function setupClienteSearchModal() {
 
   const clientesOrdenados = () => [...clientes]
     .filter(c => c && c.nombre)
-    .sort((a, b) =>
-      String(a.nombre || "").localeCompare(String(b.nombre || ""), "es", { sensitivity: "base" })
-    );
+    .sort((a, b) => String(a.nombre || "").localeCompare(String(b.nombre || ""), "es", { sensitivity: "base" }));
 
   function renderOpciones(lista, query) {
     if (!lista.length) {
@@ -452,9 +571,9 @@ function setupClienteSearchModal() {
 
       dropdown.innerHTML = lista.map(c => {
         const nombreSeguro = String(c.nombre || "");
-        const nombreAttr = nombreSeguro.replaceAll('"', '');
-        const nombreHtml = re ? nombreSeguro.replace(re, "<mark>$1</mark>") : nombreSeguro;
-        return `<div class="cliente-option" data-id="${c.id_cliente}" data-nombre="${nombreAttr}">${nombreHtml}</div>`;
+        const nombreAttr = escapeHtml(nombreSeguro);
+        const nombreHtml = re ? escapeHtml(nombreSeguro).replace(re, "<mark>$1</mark>") : escapeHtml(nombreSeguro);
+        return `<div class="cliente-option" data-id="${escapeHtml(c.id_cliente)}" data-nombre="${nombreAttr}">${nombreHtml}</div>`;
       }).join("");
 
       dropdown.querySelectorAll(".cliente-option").forEach(el => {
@@ -479,14 +598,12 @@ function setupClienteSearchModal() {
 
   input.addEventListener("focus", filtrarYMostrar);
   input.addEventListener("click", filtrarYMostrar);
-
   input.addEventListener("input", () => {
     hidden.value = "";
     input.classList.remove("selected");
     filtrarYMostrar();
   });
 
-  // Cierra solo cuando tocas fuera del buscador y de la lista (permite scrollear)
   (modal || document).addEventListener("click", (e) => {
     if (!input.contains(e.target) && !dropdown.contains(e.target)) {
       dropdown.classList.remove("open");
@@ -494,8 +611,9 @@ function setupClienteSearchModal() {
     }
   });
 }
+
 /* =========================
-   FORMATO DE ENTREGA BULL STREAMING (para VCP desde Cuentas)
+   FORMATO DE ENTREGA
 ========================= */
 function emojiPlataforma(plataforma) {
   const p = normalizar(plataforma);
@@ -534,19 +652,9 @@ function construirFormatoCuenta(cuenta, perfil, pin, fechaVencimiento) {
 
   const lineasCaja = [];
   lineasCaja.push(`  👤 _USUARIO:_\n  \`${getCorreo(cuenta)}\``);
-
-  if (safe(cuenta.contrasena)) {
-    lineasCaja.push(`  🔐 _CONTRASEÑA:_\n  \`${safe(cuenta.contrasena)}\``);
-  }
-
-  if (perfil) {
-    const etiquetaPerfil = esChatGPT ? "📂 _PROYECTO:_" : "👤 _PERFIL:_";
-    lineasCaja.push(`  ${etiquetaPerfil} ${perfil}`);
-  }
-
-  if (pin) {
-    lineasCaja.push(`  🔢 _PIN:_ \`${pin}\``);
-  }
+  if (safe(cuenta.contrasena)) lineasCaja.push(`  🔐 _CONTRASEÑA:_\n  \`${safe(cuenta.contrasena)}\``);
+  if (perfil) lineasCaja.push(`  ${esChatGPT ? "📂 _PROYECTO:_" : "👤 _PERFIL:_"} ${perfil}`);
+  if (pin) lineasCaja.push(`  🔢 _PIN:_ \`${pin}\``);
 
   let reglas = safe(servObj?.reglas);
   if (!reglas) {
@@ -574,9 +682,25 @@ ${reglas}
 🍿 _GRACIAS POR CONFIAR EN BULL STREAMING_`;
 }
 
-/* =========================
-   GUARDAR (Y OPCIONALMENTE ENTREGAR) CLIENTE DESDE CUENTA
-========================= */
+async function entregarFormatoVenta(idVenta) {
+  const v = ventas.find(x => x.id_venta === idVenta);
+  if (!v) return;
+  const cuenta = cuentas.find(c =>
+    getCorreo(c).toLowerCase() === safe(v.usuario_correo).toLowerCase() &&
+    safe(c.id_servicio) === safe(v.id_servicio)
+  ) || cuentas.find(c => getCorreo(c).toLowerCase() === safe(v.usuario_correo).toLowerCase());
+  if (!cuenta) return;
+
+  const msg = construirFormatoCuenta(cuenta, safe(v.perfil), safe(v.pin), safe(v.fecha_vencimiento));
+  const tel = safe(clientesMap[v.id_cliente]?.whatsapp).replace(/\D/g, "");
+  if (!tel) {
+    try { await navigator.clipboard.writeText(msg); } catch {}
+    alert("⚠️ Este cliente no tiene WhatsApp registrado; el formato se copió al portapapeles.");
+    return;
+  }
+  window.open(`https://wa.me/${tel}?text=${encodeURIComponent(msg)}`, "_blank");
+}
+
 window.guardarClienteCuenta = async (entregar = false) => {
   const idCuenta  = document.getElementById("addCuentaId").value;
   const idCliente = document.getElementById("addCliente").value;
@@ -591,138 +715,151 @@ window.guardarClienteCuenta = async (entregar = false) => {
   const cuenta = cuentas.find(c => c.id_cuenta === idCuenta);
   if (!cuenta) return;
 
-  // Verificar duplicado en esta cuenta
   const clientesCuenta = getClientes(cuenta);
-  const dupPerfil = clientesCuenta.some(
-    v => safe(v.perfil).toLowerCase() === perfil.toLowerCase()
-  );
-  const dupCliente = clientesCuenta.some(
-    v => v.id_cliente === idCliente && v.fecha_vencimiento === fecha
-  );
-
-  if (dupPerfil) {
-    const seguir = confirm(`⚠️ Ya existe un cliente con el perfil "${perfil}" en esta cuenta.\n\n¿Deseas guardarlo de todos modos?`);
-    if (!seguir) return;
-  } else if (dupCliente) {
-    const seguir = confirm(`⚠️ Este cliente ya está registrado en esta cuenta con la misma fecha de vencimiento.\n\n¿Deseas guardarlo de todos modos?`);
-    if (!seguir) return;
+  if (clientesCuenta.some(v => safe(v.perfil).toLowerCase() === perfil.toLowerCase())) {
+    if (!confirm(`⚠️ Ya existe el perfil "${perfil}" en esta cuenta.\n\n¿Guardar de todos modos?`)) return;
+  } else if (clientesCuenta.some(v => v.id_cliente === idCliente && v.fecha_vencimiento === fecha)) {
+    if (!confirm(`⚠️ Este cliente ya está registrado con la misma fecha.\n\n¿Guardar de todos modos?`)) return;
   }
 
+  const nowIso = new Date().toISOString();
   const { error } = await supabase.from("ventas").insert([{
     id_venta:          crypto.randomUUID(),
     tipo_venta:        "VCP",
+    tipo_registro:     "Nuevo",
     id_cliente:        idCliente,
     plataforma:        getPlataforma(cuenta),
     id_servicio:       cuenta.id_servicio,
     usuario_correo:    cuenta.correo_cuenta,
     perfil,
     pin:               pin || null,
-    fecha_registro:    new Date().toISOString().split("T")[0],
+    fecha_registro:    nowIso.split("T")[0],
     fecha_vencimiento: fecha,
     ganancia:          parseFloat(ganancia || 0),
-    estado:            "Activa"
+    estado:            "Activa",
+    updated_at:        nowIso,
+    ultima_venta_at:   nowIso
   }]);
 
-  if (error) {
-    console.error(error);
-    return alert("Error al guardar la venta: " + error.message);
-  }
+  if (error) return alert("Error al guardar la venta: " + error.message);
 
   document.getElementById("modalAgregarCliente").close();
-  mostrarToastVenta({
+  mostrarToast({
+    tipo: "success",
+    titulo: "Venta registrada",
     cliente: clientesMap[idCliente]?.nombre || "Sin cliente",
     cuenta: `${getPlataforma(cuenta)} (${cuenta.correo_cuenta})`,
     fecha
   });
-  await loadVentas();
-  applyView();
+
+  await reloadPreservingUI({ reloadCuentas: false, reloadVentas: true });
 
   if (entregar) {
     const msg = construirFormatoCuenta(cuenta, perfil, pin, fecha);
-    const cliente = clientesMap[idCliente];
-    const tel = safe(cliente?.whatsapp).replace(/\D/g, "");
-
+    const tel = safe(clientesMap[idCliente]?.whatsapp).replace(/\D/g, "");
     if (!tel) {
       try { await navigator.clipboard.writeText(msg); } catch {}
-      alert("✔ Venta guardada.\n⚠️ Este cliente no tiene WhatsApp registrado; el formato ya se copió al portapapeles.");
+      alert("✔ Venta guardada.\n⚠️ Sin WhatsApp registrado; formato copiado al portapapeles.");
       return;
     }
-
     window.open(`https://wa.me/${tel}?text=${encodeURIComponent(msg)}`, "_blank");
   }
 };
 
 /* =========================
-   MODAL CLOSE
+   EDITAR CLIENTE (PERFIL, PIN, FECHA)
 ========================= */
-function setupModalClose() {
-  document.addEventListener("click", (e) => {
-    const btn = e.target.closest("[data-modal-close]");
-    if (!btn) return;
-    const modal = document.getElementById(btn.dataset.modalClose);
-    if (modal) modal.close();
-  });
-}
-
-/* =========================
-   EDITAR CLIENTE/VENTA
-========================= */
-function setupEditarCliente() {
-  const form = document.getElementById("formEditarCliente");
-  form.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const id     = document.getElementById("editVentaId").value;
-    const perfil = document.getElementById("editPerfil").value;
-    const fecha  = document.getElementById("editFechaVencimiento").value;
-
-    await supabase.from("ventas")
-      .update({ perfil, fecha_vencimiento: fecha })
-      .eq("id_venta", id);
-
-    document.getElementById("modalEditarCliente").close();
-    await loadVentas();
-    applyView();
-  });
-}
-
-window.editarVenta = (id) => {
+function abrirEditarVenta(id) {
   const v = ventas.find(x => x.id_venta === id);
   if (!v) return;
   document.getElementById("editVentaId").value          = id;
-  document.getElementById("editPerfil").value           = v.perfil || "";
-  document.getElementById("editFechaVencimiento").value = v.fecha_vencimiento || "";
+  document.getElementById("editPerfil").value           = safe(v.perfil);
+  document.getElementById("editPin").value              = safe(v.pin);
+  document.getElementById("editFechaVencimiento").value = safe(v.fecha_vencimiento);
   document.getElementById("modalEditarCliente").showModal();
-};
+}
 
-/* =========================
-   EDITAR FECHA DE CUENTA
-========================= */
-function setupEditarCuentaFecha() {
-  const form = document.getElementById("formEditarCuentaFecha");
-  form.addEventListener("submit", async (e) => {
+function setupEditarCliente() {
+  document.getElementById("formEditarCliente")?.addEventListener("submit", async (e) => {
     e.preventDefault();
-    const id    = document.getElementById("editCuentaFechaId").value;
-    const fecha = document.getElementById("editCuentaFechaVencimiento").value;
+    const id     = document.getElementById("editVentaId").value;
+    const perfil = document.getElementById("editPerfil").value.trim();
+    const pin    = document.getElementById("editPin").value.trim();
+    const fecha  = document.getElementById("editFechaVencimiento").value;
 
-    await supabase.from("cuentas_propias")
-      .update({ fecha_vencimiento: fecha })
-      .eq("id_cuenta", id);
+    const { error } = await supabase.from("ventas")
+      .update({
+        perfil,
+        pin: pin || null,
+        fecha_vencimiento: fecha,
+        updated_at: new Date().toISOString()
+      })
+      .eq("id_venta", id);
 
-    document.getElementById("modalEditarCuentaFecha").close();
-    await loadCuentas();
+    if (error) return alert("Error al guardar perfil: " + error.message);
+
+    document.getElementById("modalEditarCliente").close();
+    await reloadPreservingUI({ reloadCuentas: false, reloadVentas: true });
   });
 }
 
-window.editarFecha = (id) => {
+/* =========================
+   ELIMINAR CUENTA / CLIENTE
+========================= */
+async function eliminarCuenta(id) {
   const c = cuentas.find(x => x.id_cuenta === id);
-  if (!c) return;
-  document.getElementById("editCuentaFechaId").value          = id;
-  document.getElementById("editCuentaFechaVencimiento").value = c.fecha_vencimiento || "";
-  document.getElementById("modalEditarCuentaFecha").showModal();
-};
+  if (!c || !confirm("¿Eliminar esta cuenta y sus clientes asociados?")) return;
+
+  await supabase.from("ventas")
+    .delete()
+    .eq("usuario_correo", getCorreo(c))
+    .eq("id_servicio", c.id_servicio);
+
+  await supabase.from("cuentas_propias").delete().eq("id_cuenta", id);
+
+  openCards.delete(id);
+  await reloadPreservingUI({ reloadCuentas: true, reloadVentas: true });
+
+  mostrarToast({
+    tipo: "danger",
+    titulo: "Cuenta eliminada",
+    cliente: getPlataforma(c),
+    cuenta: getCorreo(c),
+    fecha: c.fecha_vencimiento
+  });
+}
+
+async function eliminarVenta(id) {
+  const v = ventas.find(x => x.id_venta === id);
+  if (!v || !confirm("¿Eliminar este cliente de la cuenta?")) return;
+
+  await supabase.from("ventas").delete().eq("id_venta", id);
+  await reloadPreservingUI({ reloadCuentas: false, reloadVentas: true });
+
+  mostrarToast({
+    tipo: "danger",
+    titulo: "Registro eliminado",
+    cliente: clientesMap[v.id_cliente]?.nombre || "Sin cliente",
+    cuenta: `${safe(v.plataforma)} (${safe(v.usuario_correo)})`,
+    fecha: v.fecha_vencimiento
+  });
+}
 
 /* =========================
-   FILTRO DE PLATAFORMA
+   WHATSAPP PROVEEDOR
+========================= */
+function whatsappProveedor(id) {
+  const c = cuentas.find(x => x.id_cuenta === id);
+  if (!c) return;
+  const p = proveedoresMap[c.proveedor];
+  const tel = safe(p?.telefono || p?.celular || p?.whatsapp).replace(/\D/g, "");
+  if (!tel) return alert("Proveedor sin número");
+  const msg = `Hola Bull Streaming desea renovar ${getCorreo(c)} (${getServicio(c)?.servicio})`;
+  window.open(`https://wa.me/${tel}?text=${encodeURIComponent(msg)}`, "_blank");
+}
+
+/* =========================
+   FILTROS + EVENTOS (DELEGACIÓN)
 ========================= */
 function setupPlatformOptions() {
   const select = document.getElementById("filterPlatform");
@@ -732,121 +869,126 @@ function setupPlatformOptions() {
   const set = new Set();
   cuentas.forEach(c => { const p = getPlataforma(c); if (p) set.add(p); });
 
-  select.innerHTML = `<option value="">Todas las plataformas</option>`;
-  [...set].sort().forEach(p => {
-    select.innerHTML += `<option value="${p}">${p}</option>`;
-  });
+  select.innerHTML = `<option value="">Todas las plataformas</option>` +
+    [...set].sort().map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join("");
 
-  const exists = [...select.options].some(opt => opt.value === currentValue);
-  if (exists) select.value = currentValue;
+  if ([...select.options].some(opt => opt.value === currentValue)) {
+    select.value = currentValue;
+  }
 }
 
-/* =========================
-   WHATSAPP PROVEEDOR
-========================= */
-window.whatsappProveedor = (id) => {
-  const c = cuentas.find(x => x.id_cuenta === id);
-  const p = proveedoresMap[c.proveedor];
-  const tel = safe(p?.telefono || p?.celular || p?.whatsapp).replace(/\D/g, "");
-  if (!tel) return alert("Proveedor sin número");
-  const msg = `Hola Bull Streaming desea renovar ${getCorreo(c)} (${getServicio(c)?.servicio})`;
-  window.open(`https://wa.me/${tel}?text=${encodeURIComponent(msg)}`);
-};
+function applyView(resetLimit = false) {
+  if (resetLimit) visibleLimit = PAGE_SIZE;
 
-/* =========================
-   EDITAR CORREO (solo afecta a este servicio)
-========================= */
-window.editarCorreo = async (id) => {
-  const c = cuentas.find(x => x.id_cuenta === id);
-  const nuevo = prompt("Nuevo correo", getCorreo(c));
-  if (!nuevo) return;
-
-  await supabase.from("ventas")
-    .update({ usuario_correo: nuevo.trim() })
-    .eq("usuario_correo", getCorreo(c))
-    .eq("id_servicio", c.id_servicio);
-
-  await supabase.from("cuentas_propias")
-    .update({ correo_cuenta: nuevo.trim() })
-    .eq("id_cuenta", id);
-
-  await loadVentas();
-  await loadCuentas();
-};
-
-/* =========================
-   ELIMINAR CUENTA (solo afecta a este servicio)
-========================= */
-window.eliminarCuenta = async (id) => {
-  const c = cuentas.find(x => x.id_cuenta === id);
-  if (!confirm("¿Eliminar esta cuenta y sus clientes asociados?")) return;
-
-  await supabase.from("ventas")
-    .delete()
-    .eq("usuario_correo", getCorreo(c))
-    .eq("id_servicio", c.id_servicio);
-
-  await supabase.from("cuentas_propias")
-    .delete()
-    .eq("id_cuenta", id);
-
-  await loadVentas();
-  await loadCuentas();
-};
-
-window.eliminarVenta = async (id) => {
-  if (!confirm("¿Eliminar este cliente de la cuenta?")) return;
-  await supabase.from("ventas").delete().eq("id_venta", id);
-  await loadVentas();
-  applyView();
-};
-
-/* =========================
-   SEARCH + FILTER + SORT
-========================= */
-function applyView() {
   let data = [...cuentas];
 
-  const q = (document.getElementById("search")?.value || "").toLowerCase();
+  const q = safe(document.getElementById("search")?.value).toLowerCase();
   if (q) {
     data = data.filter(c =>
       getCorreo(c).toLowerCase().includes(q) ||
       safe(c.proveedor).toLowerCase().includes(q) ||
-      getPlataforma(c).toLowerCase().includes(q)
+      getPlataforma(c).toLowerCase().includes(q) ||
+      safe(getServicio(c)?.servicio).toLowerCase().includes(q)
     );
   }
 
   const platform = document.getElementById("filterPlatform")?.value;
   if (platform) data = data.filter(c => getPlataforma(c) === platform);
 
-  const sort = document.getElementById("sortBy")?.value;
-  if (sort === "recientes") {
-    data.sort((a, b) => {
-      const da = new Date(a.created_at || a.fecha_compra || 0).getTime();
-      const db = new Date(b.created_at || b.fecha_compra || 0).getTime();
-      return db - da;
+  const tipoReg = document.getElementById("filterTipoRegistro")?.value;
+  if (tipoReg) {
+    data = data.filter(c => {
+      const tr = safe(c.tipo_registro) === "Renovación" ? "Renovación" : "Nuevo";
+      return tr === tipoReg;
     });
   }
-  if (sort === "fecha_vencimiento") {
+
+  const sort = document.getElementById("sortBy")?.value;
+  if (sort === "recientes") {
+    data.sort((a, b) => new Date(b.created_at || b.fecha_compra || 0).getTime() - new Date(a.created_at || a.fecha_compra || 0).getTime());
+  } else if (sort === "ultimos_cambios") {
+    data.sort((a, b) => new Date(b.updated_at || b.created_at || 0).getTime() - new Date(a.updated_at || a.created_at || 0).getTime());
+  } else if (sort === "fecha_vencimiento") {
     data.sort((a, b) => (parseDate(a.fecha_vencimiento)?.getTime() || 0) - (parseDate(b.fecha_vencimiento)?.getTime() || 0));
-  }
-  if (sort === "disponibilidad") {
+  } else if (sort === "disponibilidad") {
     data.sort((a, b) => getDisponibilidad(b).free - getDisponibilidad(a).free);
   }
 
-  render(data);
+  currentFiltered = data;
+  render(currentFiltered);
 }
 
 function setupEvents() {
-  document.getElementById("search")?.addEventListener("input", applyView);
-  document.getElementById("sortBy")?.addEventListener("change", applyView);
-  document.getElementById("filterPlatform")?.addEventListener("change", applyView);
+  document.getElementById("search")?.addEventListener("input", () => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => applyView(true), 200);
+  });
+  document.getElementById("filterPlatform")?.addEventListener("change", () => applyView(true));
+  document.getElementById("filterTipoRegistro")?.addEventListener("change", () => applyView(true));
+  document.getElementById("sortBy")?.addEventListener("change", () => applyView(true));
+
+  document.getElementById("container")?.addEventListener("click", async (e) => {
+    if (e.target.id === "btnLoadMore") {
+      visibleLimit += PAGE_SIZE;
+      render(currentFiltered);
+      return;
+    }
+
+    const copyBtn = e.target.closest("button[data-copy]");
+    if (copyBtn) {
+      e.stopPropagation();
+      try {
+        await navigator.clipboard.writeText(copyBtn.dataset.copy);
+        const orig = copyBtn.textContent;
+        copyBtn.textContent = "✅";
+        setTimeout(() => copyBtn.textContent = orig, 1500);
+      } catch { alert("No se pudo copiar."); }
+      return;
+    }
+
+    const btn = e.target.closest("button[data-action]");
+    if (btn) {
+      e.stopPropagation();
+      const { action, id } = btn.dataset;
+      if (action === "renovar-cuenta")  abrirRenovarCuenta(id);
+      if (action === "editar-cuenta")   abrirEditarCuenta(id);
+      if (action === "whatsapp-prov")   whatsappProveedor(id);
+      if (action === "editar-boot")     abrirEditarBoot(id);
+      if (action === "eliminar-cuenta") eliminarCuenta(id);
+      if (action === "agregar-cliente") abrirModalAgregarCliente(id);
+      if (action === "entregar-venta")  entregarFormatoVenta(id);
+      if (action === "editar-venta")    abrirEditarVenta(id);
+      if (action === "eliminar-venta")  eliminarVenta(id);
+      return;
+    }
+
+    const header = e.target.closest(".card-header");
+    if (header) {
+      const card = header.closest(".card");
+      const body = card?.querySelector(".card-body");
+      if (!body) return;
+      const isNowHidden = body.classList.toggle("hidden");
+      const id = card.dataset.idCuenta;
+      if (id) {
+        if (isNowHidden) openCards.delete(id);
+        else openCards.add(id);
+      }
+    }
+  });
+}
+
+function setupModalClose() {
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-modal-close]");
+    if (!btn) return;
+    document.getElementById(btn.dataset.modalClose)?.close();
+  });
 }
 
 /* =========================
-   TOAST FLOTANTE (3s, deslizable a la derecha o con X)
+   TOAST FLOTANTE (5s, deslizable)
 ========================= */
-function mostrarToastVenta({ cliente, cuenta, fecha }) {
+function mostrarToast({ tipo = "success", titulo = "Venta registrada", cliente, cuenta, fecha }) {
   let container = document.getElementById("toastContainer");
   if (!container) {
     container = document.createElement("div");
@@ -854,15 +996,16 @@ function mostrarToastVenta({ cliente, cuenta, fecha }) {
     document.body.appendChild(container);
   }
 
+  const esRojo = tipo === "danger";
   const toast = document.createElement("div");
-  toast.className = "sale-toast";
+  toast.className = `sale-toast${esRojo ? " danger" : ""}`;
   toast.innerHTML = `
-    <div class="sale-toast-icon">✓</div>
+    <div class="sale-toast-icon">${esRojo ? "✕" : "✓"}</div>
     <div class="sale-toast-body">
-      <div class="sale-toast-title">Venta registrada</div>
+      <div class="sale-toast-title">${escapeHtml(titulo)}</div>
       <div class="sale-toast-meta">
-        <b>${cliente || "Sin cliente"}</b> · ${cuenta || "-"}<br>
-        Vence: ${fecha || "-"}
+        <b>${escapeHtml(cliente || "Sin cliente")}</b> · ${escapeHtml(cuenta || "-")}<br>
+        ${esRojo ? "Vencía" : "Vence"}: ${escapeHtml(fecha || "-")}
       </div>
     </div>
     <button type="button" class="sale-toast-close" aria-label="Cerrar">✕</button>
@@ -881,9 +1024,7 @@ function mostrarToastVenta({ cliente, cuenta, fecha }) {
 
   toast.querySelector(".sale-toast-close").addEventListener("click", cerrar);
 
-  // Deslizar hacia la derecha para cerrar
-  let startX = 0;
-  let deltaX = 0;
+  let startX = 0, deltaX = 0;
   toast.addEventListener("touchstart", (e) => {
     startX = e.touches[0].clientX;
     deltaX = 0;
@@ -900,12 +1041,8 @@ function mostrarToastVenta({ cliente, cuenta, fecha }) {
 
   toast.addEventListener("touchend", () => {
     toast.style.transition = "transform 0.25s ease, opacity 0.25s ease";
-    if (deltaX > 70) {
-      cerrar();
-    } else {
-      toast.style.transform = "";
-      toast.style.opacity = "";
-    }
+    if (deltaX > 70) cerrar();
+    else { toast.style.transform = ""; toast.style.opacity = ""; }
   });
 
   setTimeout(cerrar, 5000);
