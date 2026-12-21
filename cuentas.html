@@ -61,7 +61,6 @@
       border-color: rgba(0,198,255,0.4) !important;
       color: white;
     }
-
     .boot-block {
       background: rgba(0,198,255,0.05);
       border: 1px solid rgba(0,198,255,0.15);
@@ -129,7 +128,6 @@
       transition: opacity 0.15s;
     }
     .boot-link:hover { opacity: 1; text-decoration: underline; }
-
     #editBootLink {
       font-size: 12px;
       color: rgba(255,255,255,0.45);
@@ -137,11 +135,6 @@
       border-color: rgba(255,255,255,0.08);
       cursor: default;
     }
-    #editBootLink:focus {
-      border-color: rgba(255,255,255,0.15);
-      box-shadow: none;
-    }
-
     .btn-deliver-modal {
       background: linear-gradient(135deg, #25D366, #128C7E) !important;
       border: none !important;
@@ -173,13 +166,19 @@
     id="search"
     type="text"
     placeholder="Buscar plataforma, correo, proveedor..."
-    style="flex:1; padding:10px; border-radius:10px;"
+    style="flex:1; min-width:200px; padding:10px; border-radius:10px;"
   />
   <select id="filterPlatform" style="padding:10px; border-radius:10px;">
     <option value="">Todas las plataformas</option>
   </select>
+  <select id="filterTipoRegistro" style="padding:10px; border-radius:10px;">
+    <option value="">Todas (Nueva / Renov.)</option>
+    <option value="Nuevo">Solo Nuevas</option>
+    <option value="Renovación">Solo Renovaciones</option>
+  </select>
   <select id="sortBy" style="padding:10px; border-radius:10px;">
     <option value="recientes">Más recientes primero</option>
+    <option value="ultimos_cambios">Últimos cambios</option>
     <option value="fecha_vencimiento">Ordenar por vencimiento</option>
     <option value="disponibilidad">Ordenar por disponibilidad</option>
   </select>
@@ -187,17 +186,62 @@
 
 <div id="container"></div>
 
-<!-- MODAL: EDITAR CLIENTE/VENTA -->
+<!-- MODAL: RENOVAR CUENTA RÁPIDO -->
+<dialog id="modalRenovarCuenta" class="app-modal">
+  <form id="formRenovarCuenta" method="dialog">
+    <h2>🔁 Renovar cuenta</h2>
+    <input id="renovarCuentaId" type="hidden" />
+    <label for="renovarCuentaFecha">Nueva fecha de vencimiento</label>
+    <input id="renovarCuentaFecha" type="date" required />
+    <div class="btn-grid" style="margin-top:12px;">
+      <button type="submit" class="btn-deliver-modal">✔ Renovar</button>
+      <button type="button" data-modal-close="modalRenovarCuenta">Cancelar</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- MODAL: EDITAR CUENTA COMPLETA (Servicio/Plataforma, Correo, Clave, Fecha) -->
+<dialog id="modalEditarCuenta" class="app-modal">
+  <form id="formEditarCuenta" method="dialog">
+    <h2>✏️ Editar cuenta</h2>
+    <input id="editCuentaId" type="hidden" />
+
+    <label for="editCuentaServicio">Plataforma / Servicio</label>
+    <select id="editCuentaServicio" required></select>
+
+    <label for="editCuentaCorreo">Correo de la cuenta</label>
+    <input id="editCuentaCorreo" type="text" autocomplete="off" required />
+
+    <label for="editCuentaClave">Contraseña</label>
+    <input id="editCuentaClave" type="text" placeholder="Opcional" autocomplete="off" />
+
+    <label for="editCuentaFecha">Fecha de vencimiento</label>
+    <input id="editCuentaFecha" type="date" required />
+
+    <div class="btn-grid" style="margin-top:12px;">
+      <button type="submit">💾 Guardar cambios</button>
+      <button type="button" data-modal-close="modalEditarCuenta">Cancelar</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- MODAL: EDITAR CLIENTE/PERFIL -->
 <dialog id="modalEditarCliente" class="app-modal">
   <form id="formEditarCliente" method="dialog">
-    <h2>Editar cliente de la cuenta</h2>
+    <h2>✏️ Editar perfil del cliente</h2>
     <input id="editVentaId" type="hidden" />
-    <label for="editPerfil">Perfil</label>
+
+    <label for="editPerfil">Perfil / Proyecto</label>
     <input id="editPerfil" type="text" placeholder="Ejemplo: Bull A" autocomplete="off" required />
+
+    <label for="editPin">PIN (opcional)</label>
+    <input id="editPin" type="text" placeholder="Ej: 1234" autocomplete="off" />
+
     <label for="editFechaVencimiento">Fecha de vencimiento</label>
     <input id="editFechaVencimiento" type="date" required />
-    <div class="btn-grid">
-      <button type="submit" value="guardar">Guardar cambios</button>
+
+    <div class="btn-grid" style="margin-top:12px;">
+      <button type="submit">💾 Guardar cambios</button>
       <button type="button" data-modal-close="modalEditarCliente">Cancelar</button>
     </div>
   </form>
@@ -241,20 +285,6 @@
   </form>
 </dialog>
 
-<!-- MODAL: EDITAR VENCIMIENTO DE CUENTA -->
-<dialog id="modalEditarCuentaFecha" class="app-modal">
-  <form id="formEditarCuentaFecha" method="dialog">
-    <h2>Editar vencimiento de cuenta</h2>
-    <input id="editCuentaFechaId" type="hidden" />
-    <label for="editCuentaFechaVencimiento">Nueva fecha de vencimiento</label>
-    <input id="editCuentaFechaVencimiento" type="date" required />
-    <div class="btn-grid">
-      <button type="submit" value="guardar">Guardar fecha</button>
-      <button type="button" data-modal-close="modalEditarCuentaFecha">Cancelar</button>
-    </div>
-  </form>
-</dialog>
-
 <!-- MODAL: EDITAR BOOT -->
 <dialog id="modalEditarBoot" class="app-modal">
   <form id="formEditarBoot" method="dialog">
@@ -273,13 +303,13 @@
     <input id="editBootId" type="text" placeholder="Código que colocas en el boot" autocomplete="off" />
 
     <div class="btn-grid">
-      <button type="submit" value="guardar">Guardar</button>
+      <button type="submit">Guardar</button>
       <button type="button" data-modal-close="modalEditarBoot">Cancelar</button>
     </div>
   </form>
 </dialog>
 
-<script type="module" src="cuentas.js"></script>
+<script type="module" src="cuentas.js?v=2"></script>
 
 <script>
   const fab  = document.getElementById("fab");
