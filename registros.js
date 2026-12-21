@@ -623,6 +623,8 @@ window.eliminar = async (id) => {
   await reloadPreservingUI(false);
 
   mostrarToast({
+    tipo: "danger",
+    titulo: "Registro eliminado",
     cliente: cliente.nombre,
     cuenta: `${safe(venta.plataforma)} (${safe(venta.usuario_correo)})`,
     fecha: formatDate(venta.fecha_vencimiento)
