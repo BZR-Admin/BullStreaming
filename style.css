@@ -1013,3 +1013,48 @@ dialog .btn-grid button[type="button"] {
   border: none !important;
   color: white !important;
 }
+
+/* =========================================================
+   ETIQUETAS NUEVO / RENOVACIÓN + BOTÓN CARGAR MÁS
+========================================================= */
+.status-col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.reg-badge {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 2px 7px;
+  border-radius: 999px;
+  line-height: 1.3;
+}
+
+.reg-badge.nuevo {
+  background: rgba(0, 198, 255, 0.14);
+  color: #7dd3fc;
+  border: 1px solid rgba(0, 198, 255, 0.35);
+}
+
+.reg-badge.renovacion {
+  background: rgba(168, 85, 247, 0.16);
+  color: #d8b4fe;
+  border: 1px solid rgba(168, 85, 247, 0.4);
+}
+
+.btn-load-more {
+  width: 100%;
+  margin: 12px 0 28px;
+  padding: 12px;
+  border-radius: 12px;
+  background: rgba(0, 198, 255, 0.1);
+  border: 1px solid rgba(0, 198, 255, 0.3);
+  color: #7dd3fc;
+  font-weight: 700;
+  cursor: pointer;
+}
