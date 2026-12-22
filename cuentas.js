@@ -264,7 +264,10 @@ function buildCardHtml(c) {
       <div class="card-header">
         <div>
           <h3>${escapeHtml(getPlataforma(c))}</h3>
-          <p><b>Correo:</b> ${escapeHtml(correo)}</p>
+          <p style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+            <span><b>Correo:</b> ${escapeHtml(correo)}</span>
+            ${correo ? `<button class="btn-copy" type="button" data-copy="${escapeHtml(correo)}" title="Copiar correo">📋</button>` : ""}
+          </p>
           <p><b>Proveedor:</b> ${escapeHtml(c.proveedor)}</p>
           <p>${escapeHtml(servicio?.servicio || "Servicio")}</p>
           <p><b>Vence:</b> ${escapeHtml(c.fecha_vencimiento)}</p>
