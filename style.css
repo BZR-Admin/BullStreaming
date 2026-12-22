@@ -1058,3 +1058,13 @@ dialog .btn-grid button[type="button"] {
   font-weight: 700;
   cursor: pointer;
 }
+
+.btn-copy {
+  width: auto !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  padding: 3px 6px !important;
+  font-size: 12px !important;
+  line-height: 1 !important;
+  flex-shrink: 0;
+}
