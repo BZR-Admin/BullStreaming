@@ -17,7 +17,7 @@ async function init() {
   if (!user) return;
 
   const [resVentas, resHist] = await Promise.all([
-    supabase.from("ventas").select("*"),
+    supabase.from("ventas").select("id_cliente, plataforma, ganancia, fecha_registro, fecha_vencimiento, ultima_venta_at, tipo_registro"),
     supabase.from("historial_mensual").select("*")
   ]);
 
@@ -41,16 +41,27 @@ async function init() {
 init();
 
 /* ─────────────────────────────────────────
-   HELPER DE FECHA — maneja 3 formatos:
-   1. String ISO  "2026-04-15"  → directo
-   2. Serial Excel 46160        → convierte
-   3. null / undefined          → ""
+   HELPERS DE FECHA (CON HORA LOCAL)
 ───────────────────────────────────────── */
+function localYMD(date) {
+  const pad = n => String(n).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
 function fechaToYMD(valor) {
   if (!valor && valor !== 0) return "";
 
-  if (typeof valor === "string" && /^\d{4}-\d{2}-\d{2}/.test(valor)) {
-    return valor.slice(0, 10);
+  if (typeof valor === "string") {
+    const t = valor.trim();
+    // Si trae hora (TIMESTAMPTZ como ultima_venta_at), convertir a fecha local
+    if (t.includes("T") || t.includes(" ")) {
+      const d = new Date(t);
+      if (!isNaN(d.getTime())) return localYMD(d);
+    }
+    // Si es solo fecha "YYYY-MM-DD", devolver directo
+    if (/^\d{4}-\d{2}-\d{2}/.test(t)) {
+      return t.slice(0, 10);
+    }
   }
 
   const n = parseFloat(valor);
@@ -63,9 +74,9 @@ function fechaToYMD(valor) {
   return "";
 }
 
-function localYMD(date) {
-  const pad = n => String(n).padStart(2, "0");
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+// Fecha efectiva de venta/renovación (ignora ediciones de PIN, clave o perfil)
+function fechaVentaEfectivaYMD(v) {
+  return fechaToYMD(v.ultima_venta_at) || fechaToYMD(v.fecha_registro);
 }
 
 function todayYMD() {
@@ -85,6 +96,16 @@ function lastDayOfMonthYMD() {
   return `${ultimo.getFullYear()}-${pad(ultimo.getMonth() + 1)}-${pad(ultimo.getDate())}`;
 }
 
+function diffDaysFromToday(ymd) {
+  if (!ymd) return 9999;
+  const [y, m, d] = ymd.split("-").map(Number);
+  if (!y || !m || !d) return 9999;
+  const target = new Date(y, m - 1, d);
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  return Math.round((target - today) / 86400000);
+}
+
 /* ─────────────────────────────────────────
    KPIs
 ───────────────────────────────────────── */
@@ -96,28 +117,44 @@ function renderKPIs() {
   // 1. Total ventas activas
   document.getElementById("kpiVentas").textContent = ventas.length;
 
-  // 2. Clientes únicos
-  const clientesUnicos = new Set(ventas.map(v => v.id_cliente)).size;
+  // 2. Clientes únicos (ignorando vacíos)
+  const clientesUnicos = new Set(ventas.map(v => v.id_cliente).filter(Boolean)).size;
   document.getElementById("kpiClientes").textContent = clientesUnicos;
 
-  // 3. Ventas hoy
-  const hoy = ventas.filter(v => fechaToYMD(v.fecha_registro) === today).length;
-  document.getElementById("kpiHoy").textContent = hoy;
+  // 3. Ventas hoy (nuevas + renovaciones)
+  const ventasHoy = ventas.filter(v => fechaVentaEfectivaYMD(v) === today);
+  const renovHoy = ventasHoy.filter(v => v.tipo_registro === "Renovación").length;
+  const nuevasHoy = ventasHoy.length - renovHoy;
 
-  // 4. Ganancia del mes (día 01 hasta último día del mes actual)
+  document.getElementById("kpiHoy").textContent = ventasHoy.length;
+  const detalleEl = document.getElementById("kpiHoyDetalle");
+  if (detalleEl) {
+    detalleEl.textContent = ventasHoy.length
+      ? `${nuevasHoy} nuevas · ${renovHoy} renov.`
+      : "Sin movimientos";
+  }
+
+  // 4. Ganancia del mes (nuevas + renovaciones del mes actual)
   const gananciaMes = ventas
     .filter(v => {
-      const ymd = fechaToYMD(v.fecha_registro);
+      const ymd = fechaVentaEfectivaYMD(v);
       return ymd >= firstOfMonth && ymd <= lastOfMonth;
     })
     .reduce((acc, v) => acc + (parseFloat(v.ganancia) || 0), 0);
   document.getElementById("kpiGananciaMes").textContent = "$" + gananciaMes.toFixed(2);
 
-  // 5. Ganancia de hoy
-  const gananciaHoy = ventas
-    .filter(v => fechaToYMD(v.fecha_registro) === today)
+  // 5. Ganancia de hoy (nuevas + renovaciones de hoy)
+  const gananciaHoy = ventasHoy
     .reduce((acc, v) => acc + (parseFloat(v.ganancia) || 0), 0);
   document.getElementById("kpiGananciaHoy").textContent = "$" + gananciaHoy.toFixed(2);
+
+  // 6. Por vencer (hoy, vencidas o en los próximos 2 días)
+  const porVencer = ventas.filter(v => {
+    const ymd = fechaToYMD(v.fecha_vencimiento);
+    return diffDaysFromToday(ymd) <= 2;
+  }).length;
+  const porVencerEl = document.getElementById("kpiPorVencer");
+  if (porVencerEl) porVencerEl.textContent = porVencer;
 }
 
 /* ─────────────────────────────────────────
@@ -175,7 +212,7 @@ function renderChart(modo) {
     data: {
       labels,
       datasets: [{
-        label: "Ventas",
+        label: "Ventas y renovaciones",
         data: datos,
         borderColor: "#00c6ff",
         borderWidth: 2.5,
@@ -229,7 +266,7 @@ function getData7Dias() {
     d.setDate(hoy.getDate() - i);
     const ymd = localYMD(d);
     labels.push(d.toLocaleDateString("es", { weekday: "short", day: "numeric" }));
-    datos.push(ventas.filter(v => fechaToYMD(v.fecha_registro) === ymd).length);
+    datos.push(ventas.filter(v => fechaVentaEfectivaYMD(v) === ymd).length);
   }
   return { labels, datos };
 }
@@ -246,7 +283,7 @@ function getDataMeses() {
     labels.push(d.toLocaleDateString("es", { month: "short", year: "2-digit" }));
 
     const activasMes = ventas.filter(v => {
-      const ymd = fechaToYMD(v.fecha_registro);
+      const ymd = fechaVentaEfectivaYMD(v);
       return ymd && ymd.startsWith(prefix);
     }).length;
 
