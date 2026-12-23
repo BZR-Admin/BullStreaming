@@ -2,10 +2,6 @@
    DASHBOARD.CSS — estilos exclusivos del dashboard
    Complementa style.css sin modificarlo
 ========================================================= */
-/* =========================================================
-   DASHBOARD.CSS — estilos exclusivos del dashboard
-   Complementa style.css sin modificarlo
-========================================================= */
 
 /* ── Header ── */
 .dash-header {
@@ -40,7 +36,7 @@
 }
 @keyframes pulse-badge {
   0%, 100% { opacity: 1; }
-  50%       { opacity: 0.45; }
+  50%      { opacity: 0.45; }
 }
 
 /* ── KPI Grid ── */
@@ -50,7 +46,6 @@
   gap: 10px;
   margin-bottom: 20px;
 }
-/* kpi-grid-2 fusionado en kpi-grid — ocultar el div vacío si queda */
 .kpi-grid-2 {
   display: none;
 }
@@ -78,6 +73,9 @@
 .kpi-card:hover {
   transform: translateY(-3px);
 }
+.kpi-clickable {
+  cursor: pointer;
+}
 
 /* Colores de acento por tipo */
 .kpi-card.cyan   { border-left: 3px solid var(--primary); }
@@ -85,6 +83,7 @@
 .kpi-card.green  { border-left: 3px solid var(--green); }
 .kpi-card.yellow { border-left: 3px solid var(--yellow); }
 .kpi-card.pink   { border-left: 3px solid var(--pink); }
+.kpi-card.red    { border-left: 3px solid var(--red); }
 
 .kpi-icon {
   font-size: 22px;
@@ -113,11 +112,20 @@
   color: white;
   line-height: 1.1;
 }
+.kpi-sub {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: rgba(255,255,255,0.5);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .kpi-card.cyan   .kpi-value { color: var(--primary); }
 .kpi-card.purple .kpi-value { color: var(--purple); }
 .kpi-card.green  .kpi-value { color: var(--green); }
 .kpi-card.yellow .kpi-value { color: var(--yellow); }
 .kpi-card.pink   .kpi-value { color: var(--pink); }
+.kpi-card.red    .kpi-value { color: var(--red); }
 
 /* ── Sections ── */
 .dash-section {
@@ -258,7 +266,8 @@
     gap: 4px;
     padding: 12px 10px;
   }
-  .kpi-icon { font-size: 18px; }
+  .kpi-icon  { font-size: 18px; }
   .kpi-value { font-size: 20px; }
   .kpi-label { font-size: 9px; }
+  .kpi-sub   { font-size: 9px; }
 }
