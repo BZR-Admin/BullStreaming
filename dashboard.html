@@ -16,7 +16,7 @@
   </script>
 
   <link rel="stylesheet" href="style.css" />
-  <link rel="stylesheet" href="dashboard.css" />
+  <link rel="stylesheet" href="dashboard.css?v=2" />
 </head>
 <body>
 
@@ -25,14 +25,14 @@
 
 <!-- MENÚ -->
 <nav id="sideMenu" class="side-menu">
-  <button onclick="location.href='index.html'">🏠 Inicio</button>
-  <button onclick="location.href='ventas.html'">🛒 Ventas</button>
-  <button onclick="location.href='compras.html'">📦 Compras</button>
-  <button onclick="location.href='cuentas.html'">🎬 Cuentas</button>
-  <button onclick="location.href='registros.html'">📊 Registros</button>
-  <button onclick="location.href='clientes_proveedores.html'">👥 Clientes</button>
+  <button type="button" onclick="location.href='index.html'">🏠 Inicio</button>
+  <button type="button" onclick="location.href='ventas.html'">🛒 Ventas</button>
+  <button type="button" onclick="location.href='compras.html'">📦 Compras</button>
+  <button type="button" onclick="location.href='cuentas.html'">🎬 Cuentas</button>
+  <button type="button" onclick="location.href='registros.html'">📊 Registros</button>
+  <button type="button" onclick="location.href='clientes_proveedores.html'">👥 Clientes</button>
   <button type="button" onclick="location.href='bots.html'">🖥️ Bots</button>
-  <button onclick="location.href='dashboard.html'">📈 Dashboard</button>
+  <button type="button" onclick="location.href='dashboard.html'">📈 Dashboard</button>
 </nav>
 
 <!-- HEADER -->
@@ -41,7 +41,7 @@
   <p>Resumen de Bull Streaming</p>
 </header>
 
-<!-- KPI GRID: 5 tarjetas en un solo grid -->
+<!-- KPI GRID: 6 tarjetas (3x2 balanceado) -->
 <div class="kpi-grid">
 
   <div class="kpi-card cyan">
@@ -65,6 +65,7 @@
     <div class="kpi-body">
       <span class="kpi-label">Ventas hoy</span>
       <span class="kpi-value" id="kpiHoy">—</span>
+      <span class="kpi-sub" id="kpiHoyDetalle"></span>
     </div>
   </div>
 
@@ -84,6 +85,14 @@
     </div>
   </div>
 
+  <div class="kpi-card red kpi-clickable" onclick="location.href='registros.html'" title="Ver en Registros">
+    <div class="kpi-icon">⏰</div>
+    <div class="kpi-body">
+      <span class="kpi-label">Por vencer (≤2d)</span>
+      <span class="kpi-value" id="kpiPorVencer">—</span>
+    </div>
+  </div>
+
 </div>
 
 <!-- TOP PLATAFORMAS -->
@@ -95,7 +104,7 @@
 <!-- GRÁFICO -->
 <section class="dash-section">
   <div class="chart-header">
-    <h3 class="section-title">📈 Ventas registradas</h3>
+    <h3 class="section-title">📈 Ventas y renovaciones</h3>
     <div class="chart-toggle">
       <button id="btn7d" class="toggle-btn active" onclick="setChart('7d')">7 días</button>
       <button id="btnMes" class="toggle-btn" onclick="setChart('mes')">Meses</button>
@@ -108,10 +117,9 @@
 
 <!-- Chart.js CDN -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
-<script type="module" src="dashboard.js"></script>
+<script type="module" src="dashboard.js?v=2"></script>
 
 <script>
-  // FAB menu
   const fab = document.getElementById("fab");
   const menu = document.getElementById("sideMenu");
   fab.onclick = () => menu.style.display = menu.style.display === "flex" ? "none" : "flex";
