@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <meta name="theme-color" content="#00c6ff" />
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js")
+          .then(() => console.log("SW registrado ✓"))
+          .catch(e => console.warn("SW error:", e));
+      });
+    }
+  </script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Disponibilidad | Bull Streaming</title>
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    .summary-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-md);
+      padding: 14px 12px;
+      box-shadow: var(--shadow-soft);
+      backdrop-filter: blur(12px);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .summary-card.green  { border-left: 3px solid var(--green); }
+    .summary-card.purple { border-left: 3px solid var(--purple); }
+    .summary-card.cyan   { border-left: 3px solid var(--primary); }
+
+    .summary-label {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: rgba(255,255,255,0.48);
+    }
+    .summary-value {
+      font-size: clamp(22px, 5vw, 30px);
+      font-weight: 800;
+      line-height: 1.1;
+    }
+    .summary-card.green  .summary-value { color: var(--green); }
+    .summary-card.purple .summary-value { color: var(--purple); }
+    .summary-card.cyan   .summary-value { color: var(--primary); }
+
+    .summary-sub {
+      font-size: 11px;
+      color: rgba(255,255,255,0.45);
+    }
+
+    .disp-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr));
+      gap: 14px;
+      padding-bottom: 90px;
+    }
+    .plat-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      box-shadow: var(--shadow-soft);
+      backdrop-filter: blur(14px);
+    }
+    .plat-card.ok   { border-left: 4px solid var(--green); }
+    .plat-card.low  { border-left: 4px solid var(--yellow); }
+    .plat-card.full { border-left: 4px solid var(--red); }
+
+    .plat-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .plat-top h3 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 800;
+      color: #fff;
+    }
+    .plat-pill {
+      font-size: 12px;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .plat-pill.ok   { background: rgba(16, 185, 129, 0.16); color: #a7f3d0; border: 1px solid rgba(16, 185, 129, 0.35); }
+    .plat-pill.low  { background: rgba(251, 191, 36, 0.16); color: #fde68a; border: 1px solid rgba(251, 191, 36, 0.35); }
+    .plat-pill.full { background: rgba(255, 77, 109, 0.16); color: #ffb3c1; border: 1px solid rgba(255, 77, 109, 0.35); }
+
+    .plat-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+    .bar-track {
+      width: 100%;
+      height: 7px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.08);
+      overflow: hidden;
+      margin-bottom: 12px;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.4s ease;
+    }
+    .bar-fill.ok   { background: linear-gradient(90deg, var(--primary), var(--green)); }
+    .bar-fill.low  { background: linear-gradient(90deg, var(--yellow), #f97316); }
+    .bar-fill.full { background: linear-gradient(90deg, var(--pink), var(--red)); }
+
+    .serv-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      border-top: 1px solid rgba(255,255,255,0.07);
+      padding-top: 10px;
+    }
+    .serv-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      padding: 6px 8px;
+      border-radius: 8px;
+      background: rgba(255,255,255,0.03);
+    }
+    .serv-name {
+      font-weight: 600;
+      color: rgba(248, 250, 252, 0.9);
+    }
+    .serv-sub {
+      font-size: 11px;
+      color: rgba(226, 232, 240, 0.5);
+    }
+    .serv-stats {
+      text-align: right;
+      white-space: nowrap;
+      font-size: 12px;
+    }
+    .serv-disp-ok   { color: #6ee7b7; font-weight: 800; }
+    .serv-disp-full { color: #fda4af; font-weight: 800; }
+
+    @media (max-width: 480px) {
+      .summary-grid { gap: 8px; }
+      .summary-card { padding: 11px 9px; }
+      .summary-label { font-size: 9.5px; }
+    }
+  </style>
+</head>
+<body>
+
+<button id="fab" type="button">☰</button>
+
+<nav id="sideMenu" class="side-menu">
+  <button type="button" onclick="location.href='index.html'">🏠 Inicio</button>
+  <button type="button" onclick="location.href='ventas.html'">🛒 Ventas</button>
+  <button type="button" onclick="location.href='compras.html'">📦 Compras</button>
+  <button type="button" onclick="location.href='cuentas.html'">🎬 Cuentas</button>
+  <button type="button" onclick="location.href='disponibilidad.html'">📦 Disponibilidad</button>
+  <button type="button" onclick="location.href='registros.html'">📊 Registros</button>
+  <button type="button" onclick="location.href='clientes_proveedores.html'">👥 Clientes</button>
+  <button type="button" onclick="location.href='bots.html'">🖥️ Bots</button>
+  <button type="button" onclick="location.href='dashboard.html'">📈 Dashboard</button>
+</nav>
+
+<header style="margin-bottom:15px;">
+  <h1>Disponibilidad de Cuentas</h1>
+</header>
+
+<!-- RESUMEN TOTAL GLOBAL -->
+<div class="summary-grid">
+  <div class="summary-card green">
+    <span class="summary-label">Disponibles</span>
+    <span class="summary-value" id="totDisponibles">—</span>
+    <span class="summary-sub">Perfiles libres</span>
+  </div>
+  <div class="summary-card purple">
+    <span class="summary-label">Ocupados</span>
+    <span class="summary-value" id="totOcupados">—</span>
+    <span class="summary-sub" id="totPorcentaje">—</span>
+  </div>
+  <div class="summary-card cyan">
+    <span class="summary-label">Total perfiles</span>
+    <span class="summary-value" id="totPerfiles">—</span>
+    <span class="summary-sub" id="totCuentas">— cuentas</span>
+  </div>
+</div>
+
+<!-- FILTROS -->
+<div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:16px;">
+  <input
+    id="search"
+    type="text"
+    placeholder="Buscar plataforma o servicio..."
+    style="flex:1; min-width:200px; padding:10px; border-radius:10px;"
+  />
+  <select id="filterEstado" style="padding:10px; border-radius:10px;">
+    <option value="">Todas las plataformas</option>
+    <option value="disponibles">Solo con disponibles</option>
+    <option value="agotadas">Agotadas (0 libres)</option>
+  </select>
+</div>
+
+<div id="dispContainer" class="disp-grid">
+  <div class="loader"></div>
+</div>
+
+<script type="module">
+  import { requireAuth } from "./auth.js";
+  import { supabase } from "./supabase.js";
+
+  let cuentas = [];
+  let ventas = [];
+  let serviciosMap = {};
+  let resumenPlataformas = [];
+
+  const safe = (v) => (v ?? "").toString().trim();
+
+  function normalizar(str) {
+    return (str || "")
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^a-z0-9]/g, "");
+  }
+
+  function escapeHtml(value) {
+    return safe(value)
+      .replace(/&/g, "&" + "amp;")
+      .replace(/</g, "&" + "lt;")
+      .replace(/>/g, "&" + "gt;")
+      .replace(/"/g, "&" + "quot;")
+      .replace(/'/g, "&" + "#39;");
+  }
+
+  function getCorreo(c)     { return safe(c.correo_cuenta); }
+  function getServicio(c)   { return serviciosMap[c.id_servicio]; }
+  function getPlataforma(c) { return serviciosMap[c.id_servicio]?.plataforma || "Sin plataforma"; }
+
+  // Misma lógica de vinculación que cuentas.js para que los números coincidan al 100%
+  function contarOcupadosCuenta(c) {
+    const correoNorm = getCorreo(c).toLowerCase();
+    const platRaw    = getPlataforma(c);
+    const platNorm   = normalizar(platRaw);
+    const raizCuenta = normalizar(platRaw.split(/[\s+]+/)[0]);
+
+    return ventas.filter(v => {
+      if (safe(v.usuario_correo).toLowerCase() !== correoNorm) return false;
+      if (safe(v.id_servicio) === safe(c.id_servicio)) return true;
+
+      const vPlatRaw  = safe(v.plataforma);
+      const vPlatNorm = normalizar(vPlatRaw);
+      const raizVenta = normalizar(vPlatRaw.split(/[\s+]+/)[0]);
+
+      if (platNorm && vPlatNorm) {
+        if (vPlatNorm === platNorm || vPlatNorm.includes(platNorm) || platNorm.includes(vPlatNorm)) return true;
+        if (raizCuenta.length >= 3 && raizCuenta === raizVenta) return true;
+      }
+
+      if (!vPlatNorm) {
+        const mismasCuentas = cuentas.filter(x => getCorreo(x).toLowerCase() === correoNorm);
+        return mismasCuentas.length === 1;
+      }
+      return false;
+    }).length;
+  }
+
+  function calcularDisponibilidad() {
+    let globalTotal = 0;
+    let globalOcupados = 0;
+    let globalDisponibles = 0;
+
+    const porPlataforma = {};
+
+    cuentas.forEach(c => {
+      const servObj   = getServicio(c);
+      const plat      = servObj?.plataforma || "Sin plataforma";
+      const servId    = safe(c.id_servicio) || "sin_serv";
+      const servNom   = servObj?.servicio || "Servicio";
+      const max       = Number(servObj?.cantidad) || 0;
+      const ocupados  = contarOcupadosCuenta(c);
+      const libres    = Math.max(0, max - ocupados);
+
+      globalTotal       += max;
+      globalOcupados    += ocupados;
+      globalDisponibles += libres;
+
+      if (!porPlataforma[plat]) {
+        porPlataforma[plat] = {
+          plataforma: plat,
+          cuentas: 0,
+          total: 0,
+          ocupados: 0,
+          disponibles: 0,
+          servicios: {}
+        };
+      }
+
+      const p = porPlataforma[plat];
+      p.cuentas     += 1;
+      p.total       += max;
+      p.ocupados    += ocupados;
+      p.disponibles += libres;
+
+      if (!p.servicios[servId]) {
+        p.servicios[servId] = {
+          nombre: servNom,
+          cuentas: 0,
+          total: 0,
+          ocupados: 0,
+          disponibles: 0
+        };
+      }
+
+      const s = p.servicios[servId];
+      s.cuentas     += 1;
+      s.total       += max;
+      s.ocupados    += ocupados;
+      s.disponibles += libres;
+    });
+
+    // Pintar KPIs globales
+    document.getElementById("totDisponibles").textContent = globalDisponibles;
+    document.getElementById("totOcupados").textContent    = globalOcupados;
+    document.getElementById("totPerfiles").textContent    = globalTotal;
+    document.getElementById("totCuentas").textContent     = `${cuentas.length} cuenta${cuentas.length !== 1 ? "s" : ""}`;
+
+    const pct = globalTotal > 0 ? Math.round((globalOcupados / globalTotal) * 100) : 0;
+    document.getElementById("totPorcentaje").textContent  = `${pct}% ocupado`;
+
+    // Ordenar plataformas: primero las que tienen más disponibles, luego alfabético
+    resumenPlataformas = Object.values(porPlataforma).sort((a, b) =>
+      b.disponibles - a.disponibles || a.plataforma.localeCompare(b.plataforma, "es", { sensitivity: "base" })
+    );
+
+    render();
+  }
+
+  function render() {
+    const container = document.getElementById("dispContainer");
+    const q = safe(document.getElementById("search").value).toLowerCase();
+    const estado = document.getElementById("filterEstado").value;
+
+    let lista = [...resumenPlataformas];
+
+    if (q) {
+      lista = lista.filter(p =>
+        p.plataforma.toLowerCase().includes(q) ||
+        Object.values(p.servicios).some(s => s.nombre.toLowerCase().includes(q))
+      );
+    }
+
+    if (estado === "disponibles") {
+      lista = lista.filter(p => p.disponibles > 0);
+    } else if (estado === "agotadas") {
+      lista = lista.filter(p => p.disponibles === 0);
+    }
+
+    if (!lista.length) {
+      container.innerHTML = `
+        <div class="card">
+          <h3>Sin resultados</h3>
+          <p>No hay plataformas que coincidan con el filtro actual.</p>
+        </div>
+      `;
+      return;
+    }
+
+    container.innerHTML = lista.map(p => {
+      const pct = p.total > 0 ? Math.min(100, Math.round((p.ocupados / p.total) * 100)) : 100;
+      const cls = p.disponibles === 0 ? "full" : (p.disponibles <= 2 ? "low" : "ok");
+
+      const serviciosOrdenados = Object.values(p.servicios).sort((a, b) =>
+        b.disponibles - a.disponibles || a.nombre.localeCompare(b.nombre, "es", { sensitivity: "base" })
+      );
+
+      const servHtml = serviciosOrdenados.map(s => `
+        <div class="serv-row">
+          <div>
+            <div class="serv-name">${escapeHtml(s.nombre)}</div>
+            <div class="serv-sub">${s.cuentas} cuenta${s.cuentas !== 1 ? "s" : ""} · ${s.ocupados}/${s.total} ocup.</div>
+          </div>
+          <div class="serv-stats">
+            <span class="${s.disponibles > 0 ? "serv-disp-ok" : "serv-disp-full"}">
+              ${s.disponibles} disp.
+            </span>
+          </div>
+        </div>
+      `).join("");
+
+      return `
+        <div class="plat-card ${cls}">
+          <div class="plat-top">
+            <h3>${escapeHtml(p.plataforma)}</h3>
+            <span class="plat-pill ${cls}">${p.disponibles} disp.</span>
+          </div>
+          <div class="plat-meta">
+            <span>Ocupados: <b>${p.ocupados}</b> / ${p.total}</span>
+            <span>${p.cuentas} cuenta${p.cuentas !== 1 ? "s" : ""} (${pct}%)</span>
+          </div>
+          <div class="bar-track">
+            <div class="bar-fill ${cls}" style="width:${pct}%"></div>
+          </div>
+          <div class="serv-list">
+            ${servHtml}
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  async function init() {
+    const user = await requireAuth();
+    if (!user) return;
+
+    const [resCuentas, resServicios, resVentas] = await Promise.all([
+      supabase.from("cuentas_propias").select("id_cuenta, id_servicio, correo_cuenta"),
+      supabase.from("conf_venta_cuenta_propia").select("id_servicio, plataforma, servicio, cantidad"),
+      supabase.from("ventas").select("usuario_correo, id_servicio, plataforma")
+    ]);
+
+    cuentas = resCuentas.data || [];
+    ventas  = resVentas.data || [];
+    serviciosMap = Object.fromEntries((resServicios.data || []).map(s => [s.id_servicio, s]));
+
+    document.getElementById("search").addEventListener("input", render);
+    document.getElementById("filterEstado").addEventListener("change", render);
+
+    calcularDisponibilidad();
+  }
+
+  init();
+</script>
+
+<script>
+  const fab  = document.getElementById("fab");
+  const menu = document.getElementById("sideMenu");
+  fab.onclick = () => {
+    menu.style.display = menu.style.display === "flex" ? "none" : "flex";
+  };
+  document.addEventListener("click", (e) => {
+    if (!menu.contains(e.target) && !fab.contains(e.target)) {
+      menu.style.display = "none";
+    }
+  });
+</script>
+
+</body>
+</html>
