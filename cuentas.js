@@ -260,7 +260,7 @@ function buildCardHtml(c) {
       <span>
         ${escapeHtml(clientesMap[v.id_cliente]?.nombre || "Sin cliente")}
         - ${escapeHtml(v.perfil)}${v.pin ? ` (PIN: ${escapeHtml(v.pin)})` : ""}
-        - ${escapeHtml(v.fecha_vencimiento)}
+        - ${escapeHtml(formatearFechaLegible(v.fecha_vencimiento))}
       </span>
       <div style="display:flex; gap:6px;">
         <button type="button" data-action="entregar-venta" data-id="${escapeHtml(v.id_venta)}" title="Enviar formato">📲</button>
@@ -281,7 +281,7 @@ function buildCardHtml(c) {
           </p>
           <p><b>Proveedor:</b> ${escapeHtml(c.proveedor)}</p>
           <p>${escapeHtml(servicio?.servicio || "Servicio")}</p>
-          <p><b>Vence:</b> ${escapeHtml(c.fecha_vencimiento)}</p>
+          <p><b>Vence:</b> ${escapeHtml(formatearFechaLegible(c.fecha_vencimiento))}</p>
         </div>
         <div class="status-col">
           <div style="display:flex; align-items:center; gap:6px;">
