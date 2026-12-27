@@ -20,46 +20,39 @@
   <title>Disponibilidad | Bull Streaming</title>
   <link rel="stylesheet" href="style.css" />
   <style>
-    .summary-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
-      margin-bottom: 18px;
-    }
-    .summary-card {
+    .summary-single {
       background: var(--bg-card);
       border: 1px solid var(--border-soft);
+      border-left: 4px solid var(--primary);
       border-radius: var(--radius-md);
-      padding: 14px 12px;
+      padding: 14px 18px;
+      margin-bottom: 18px;
       box-shadow: var(--shadow-soft);
       backdrop-filter: blur(12px);
       display: flex;
-      flex-direction: column;
-      gap: 4px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
     }
-    .summary-card.green  { border-left: 3px solid var(--green); }
-    .summary-card.purple { border-left: 3px solid var(--purple); }
-    .summary-card.cyan   { border-left: 3px solid var(--primary); }
-
     .summary-label {
-      font-size: 10.5px;
+      font-size: 11px;
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.06em;
-      color: rgba(255,255,255,0.48);
+      color: rgba(255,255,255,0.5);
+      display: block;
     }
     .summary-value {
-      font-size: clamp(22px, 5vw, 30px);
+      font-size: clamp(24px, 5vw, 32px);
       font-weight: 800;
-      line-height: 1.1;
+      color: var(--primary);
+      line-height: 1.15;
     }
-    .summary-card.green  .summary-value { color: var(--green); }
-    .summary-card.purple .summary-value { color: var(--purple); }
-    .summary-card.cyan   .summary-value { color: var(--primary); }
-
     .summary-sub {
-      font-size: 11px;
-      color: rgba(255,255,255,0.45);
+      font-size: 12.5px;
+      font-weight: 600;
+      color: rgba(255,255,255,0.55);
+      text-align: right;
     }
 
     .disp-grid {
@@ -99,6 +92,12 @@
       padding: 4px 10px;
       border-radius: 999px;
       white-space: nowrap;
+      text-decoration: none;
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+    .plat-pill:hover {
+      transform: translateY(-1px);
+      filter: brightness(1.15);
     }
     .plat-pill.ok   { background: rgba(16, 185, 129, 0.16); color: #a7f3d0; border: 1px solid rgba(16, 185, 129, 0.35); }
     .plat-pill.low  { background: rgba(251, 191, 36, 0.16); color: #fde68a; border: 1px solid rgba(251, 191, 36, 0.35); }
@@ -153,18 +152,32 @@
       font-size: 11px;
       color: rgba(226, 232, 240, 0.5);
     }
-    .serv-stats {
-      text-align: right;
-      white-space: nowrap;
+    .btn-go-disp {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 5px 10px;
+      border-radius: 8px;
       font-size: 12px;
+      font-weight: 800;
+      text-decoration: none;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: transform 0.15s ease, filter 0.15s ease;
     }
-    .serv-disp-ok   { color: #6ee7b7; font-weight: 800; }
-    .serv-disp-full { color: #fda4af; font-weight: 800; }
-
-    @media (max-width: 480px) {
-      .summary-grid { gap: 8px; }
-      .summary-card { padding: 11px 9px; }
-      .summary-label { font-size: 9.5px; }
+    .btn-go-disp:hover {
+      transform: translateY(-1px);
+      filter: brightness(1.18);
+    }
+    .btn-go-disp.ok {
+      background: rgba(16, 185, 129, 0.15);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.4);
+    }
+    .btn-go-disp.full {
+      background: rgba(255, 77, 109, 0.12);
+      color: #fda4af;
+      border: 1px solid rgba(255, 77, 109, 0.35);
     }
   </style>
 </head>
@@ -188,23 +201,13 @@
   <h1>Disponibilidad de Cuentas</h1>
 </header>
 
-<!-- RESUMEN TOTAL GLOBAL -->
-<div class="summary-grid">
-  <div class="summary-card green">
-    <span class="summary-label">Disponibles</span>
-    <span class="summary-value" id="totDisponibles">—</span>
-    <span class="summary-sub">Perfiles libres</span>
-  </div>
-  <div class="summary-card purple">
-    <span class="summary-label">Ocupados</span>
-    <span class="summary-value" id="totOcupados">—</span>
-    <span class="summary-sub" id="totPorcentaje">—</span>
-  </div>
-  <div class="summary-card cyan">
+<!-- RESUMEN ÚNICO: SOLO TOTAL PERFILES -->
+<div class="summary-single">
+  <div>
     <span class="summary-label">Total perfiles</span>
     <span class="summary-value" id="totPerfiles">—</span>
-    <span class="summary-sub" id="totCuentas">— cuentas</span>
   </div>
+  <div class="summary-sub" id="totCuentas">— cuentas</div>
 </div>
 
 <!-- FILTROS -->
@@ -258,7 +261,6 @@
   function getServicio(c)   { return serviciosMap[c.id_servicio]; }
   function getPlataforma(c) { return serviciosMap[c.id_servicio]?.plataforma || "Sin plataforma"; }
 
-  // Misma lógica de vinculación que cuentas.js para que los números coincidan al 100%
   function contarOcupadosCuenta(c) {
     const correoNorm = getCorreo(c).toLowerCase();
     const platRaw    = getPlataforma(c);
@@ -288,9 +290,6 @@
 
   function calcularDisponibilidad() {
     let globalTotal = 0;
-    let globalOcupados = 0;
-    let globalDisponibles = 0;
-
     const porPlataforma = {};
 
     cuentas.forEach(c => {
@@ -302,9 +301,7 @@
       const ocupados  = contarOcupadosCuenta(c);
       const libres    = Math.max(0, max - ocupados);
 
-      globalTotal       += max;
-      globalOcupados    += ocupados;
-      globalDisponibles += libres;
+      globalTotal += max;
 
       if (!porPlataforma[plat]) {
         porPlataforma[plat] = {
@@ -340,16 +337,9 @@
       s.disponibles += libres;
     });
 
-    // Pintar KPIs globales
-    document.getElementById("totDisponibles").textContent = globalDisponibles;
-    document.getElementById("totOcupados").textContent    = globalOcupados;
-    document.getElementById("totPerfiles").textContent    = globalTotal;
-    document.getElementById("totCuentas").textContent     = `${cuentas.length} cuenta${cuentas.length !== 1 ? "s" : ""}`;
+    document.getElementById("totPerfiles").textContent = `${globalTotal} perfiles`;
+    document.getElementById("totCuentas").textContent  = `${cuentas.length} cuenta${cuentas.length !== 1 ? "s" : ""}`;
 
-    const pct = globalTotal > 0 ? Math.round((globalOcupados / globalTotal) * 100) : 0;
-    document.getElementById("totPorcentaje").textContent  = `${pct}% ocupado`;
-
-    // Ordenar plataformas: primero las que tienen más disponibles, luego alfabético
     resumenPlataformas = Object.values(porPlataforma).sort((a, b) =>
       b.disponibles - a.disponibles || a.plataforma.localeCompare(b.plataforma, "es", { sensitivity: "base" })
     );
@@ -390,30 +380,32 @@
     container.innerHTML = lista.map(p => {
       const pct = p.total > 0 ? Math.min(100, Math.round((p.ocupados / p.total) * 100)) : 100;
       const cls = p.disponibles === 0 ? "full" : (p.disponibles <= 2 ? "low" : "ok");
+      const urlPlat = `cuentas.html?plataforma=${encodeURIComponent(p.plataforma)}&sort=disponibilidad`;
 
       const serviciosOrdenados = Object.values(p.servicios).sort((a, b) =>
         b.disponibles - a.disponibles || a.nombre.localeCompare(b.nombre, "es", { sensitivity: "base" })
       );
 
-      const servHtml = serviciosOrdenados.map(s => `
-        <div class="serv-row">
-          <div>
-            <div class="serv-name">${escapeHtml(s.nombre)}</div>
-            <div class="serv-sub">${s.cuentas} cuenta${s.cuentas !== 1 ? "s" : ""} · ${s.ocupados}/${s.total} ocup.</div>
+      const servHtml = serviciosOrdenados.map(s => {
+        const urlServ = `cuentas.html?plataforma=${encodeURIComponent(p.plataforma)}&q=${encodeURIComponent(s.nombre)}&sort=disponibilidad`;
+        return `
+          <div class="serv-row">
+            <div>
+              <div class="serv-name">${escapeHtml(s.nombre)}</div>
+              <div class="serv-sub">${s.cuentas} cuenta${s.cuentas !== 1 ? "s" : ""} · ${s.ocupados}/${s.total} ocup.</div>
+            </div>
+            <a class="btn-go-disp ${s.disponibles > 0 ? "ok" : "full"}" href="${urlServ}" title="Ver en Cuentas">
+              ${s.disponibles} disp. ↗
+            </a>
           </div>
-          <div class="serv-stats">
-            <span class="${s.disponibles > 0 ? "serv-disp-ok" : "serv-disp-full"}">
-              ${s.disponibles} disp.
-            </span>
-          </div>
-        </div>
-      `).join("");
+        `;
+      }).join("");
 
       return `
         <div class="plat-card ${cls}">
           <div class="plat-top">
             <h3>${escapeHtml(p.plataforma)}</h3>
-            <span class="plat-pill ${cls}">${p.disponibles} disp.</span>
+            <a class="plat-pill ${cls}" href="${urlPlat}" title="Ver plataforma en Cuentas">${p.disponibles} disp. ↗</a>
           </div>
           <div class="plat-meta">
             <span>Ocupados: <b>${p.ocupados}</b> / ${p.total}</span>
