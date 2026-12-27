@@ -1,85 +1,83 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
- <!-- 1. Manifest -->
-<link rel="manifest" href="./manifest.json" />
-
-<!-- 2. Ícono explícito (soluciona el logo en pantalla de inicio) -->
-<link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png" />
-<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
-<link rel="apple-touch-icon" href="./icon-192.png" />
-
-<!-- 3. Color de barra del sistema -->
-<meta name="theme-color" content="#00c6ff" />
-
-<!-- 4. Registrar Service Worker -->
-<script>
-  if ("serviceWorker" in navigator) {
-    window.addEventListener("load", () => {
-      navigator.serviceWorker.register("./sw.js")
-        .then(() => console.log("SW registrado ✓"))
-        .catch(e => console.warn("SW error:", e));
-    });
-  }
-</script>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <meta name="theme-color" content="#00c6ff" />
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js")
+          .then(() => console.log("SW registrado ✓"))
+          .catch(e => console.warn("SW error:", e));
+      });
+    }
+  </script>
 
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Bull Streaming</title>
+  <title>Bull Streaming | Panel</title>
   <link rel="stylesheet" href="style.css" />
   <style>
-    /* ── INDEX: ESTILOS ESPECÍFICOS ── */
+    .home-wrap {
+      width: min(100%, 760px);
+      margin: 0 auto;
+      padding-bottom: 84px;
+    }
 
+    /* ── HERO ── */
     .hero {
-      text-align: center;
-      padding: clamp(28px, 6vw, 48px) 0 clamp(20px, 4vw, 32px);
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: clamp(14px, 3vw, 24px) 4px clamp(20px, 4vw, 28px);
     }
 
     .hero-logo {
-      width: clamp(56px, 12vw, 72px);
-      height: clamp(56px, 12vw, 72px);
-      margin: 0 auto 16px;
-      border-radius: 20px;
+      width: 56px;
+      height: 56px;
+      border-radius: 16px;
       background: linear-gradient(135deg, var(--primary), var(--primary-dark));
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: clamp(26px, 5vw, 34px);
-      box-shadow: 0 0 32px rgba(0,198,255,0.3);
+      font-size: 28px;
+      flex-shrink: 0;
+      box-shadow: 0 0 26px rgba(56, 189, 248, 0.32);
     }
 
-    .hero h1 {
-      font-size: clamp(26px, 6vw, 38px);
+    .hero-text h1 {
+      font-size: clamp(22px, 5vw, 30px);
       font-weight: 800;
-      background: linear-gradient(90deg, var(--primary), var(--primary-dark));
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      margin-bottom: 6px;
+      margin: 0 0 2px;
+      line-height: 1.1;
     }
 
-    .hero p {
-      font-size: clamp(13px, 2.5vw, 15px);
-      color: rgba(255,255,255,0.45);
-      letter-spacing: 0.04em;
+    .hero-text p {
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.45);
+      letter-spacing: 0.08em;
       text-transform: uppercase;
-      font-weight: 600;
+      font-weight: 700;
+      margin: 0;
     }
 
-    /* ── SECCIÓN ACCIONES ── */
+    /* ── SECCIONES ── */
     .section-label {
       font-size: 11px;
       font-weight: 700;
-      letter-spacing: 0.08em;
+      letter-spacing: 0.09em;
       text-transform: uppercase;
-      color: rgba(255,255,255,0.35);
-      margin-bottom: 12px;
-      padding-left: 2px;
+      color: rgba(255, 255, 255, 0.38);
+      margin: 0 0 10px 4px;
     }
 
-    /* ── GRID PRINCIPAL 2x2 ── */
-    .main-grid {
+    /* ── GRID 2x2 ── */
+    .home-grid {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 12px;
       margin-bottom: 24px;
     }
@@ -89,21 +87,23 @@
       background: var(--bg-card);
       border: 1px solid var(--border-soft);
       border-radius: 18px;
-      padding: clamp(18px, 4vw, 24px) clamp(16px, 3vw, 20px);
+      padding: clamp(16px, 3.5vw, 22px) clamp(14px, 3vw, 18px);
       cursor: pointer;
-      transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
-      backdrop-filter: blur(12px);
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+      backdrop-filter: blur(14px);
       overflow: hidden;
       text-align: left;
+      text-decoration: none;
+      display: block;
     }
 
     .action-card::before {
-      content: '';
+      content: "";
       position: absolute;
       inset: 0;
-      border-radius: inherit;
       opacity: 0;
       transition: opacity 0.22s ease;
+      pointer-events: none;
     }
 
     .action-card:hover {
@@ -114,205 +114,214 @@
       opacity: 1;
     }
 
-    /* Colores por tarjeta */
-    .card-ventas { border-left: 3px solid var(--primary); }
-    .card-ventas::before { background: radial-gradient(circle at top left, rgba(0,198,255,0.07), transparent 60%); }
-    .card-ventas:hover { border-color: rgba(0,198,255,0.5); box-shadow: 0 8px 28px rgba(0,198,255,0.12); }
-
-    .card-compras { border-left: 3px solid var(--purple); }
-    .card-compras::before { background: radial-gradient(circle at top left, rgba(168,85,247,0.07), transparent 60%); }
-    .card-compras:hover { border-color: rgba(168,85,247,0.5); box-shadow: 0 8px 28px rgba(168,85,247,0.12); }
-
-    .card-cuentas { border-left: 3px solid #10b981; }
-    .card-cuentas::before { background: radial-gradient(circle at top left, rgba(16,185,129,0.07), transparent 60%); }
-    .card-cuentas:hover { border-color: rgba(16,185,129,0.5); box-shadow: 0 8px 28px rgba(16,185,129,0.12); }
-
-    .card-registros { border-left: 3px solid #f59e0b; }
-    .card-registros::before { background: radial-gradient(circle at top left, rgba(245,158,11,0.07), transparent 60%); }
-    .card-registros:hover { border-color: rgba(245,158,11,0.5); box-shadow: 0 8px 28px rgba(245,158,11,0.12); }
+    .action-card:active {
+      transform: scale(0.985);
+    }
 
     .card-icon {
-      font-size: clamp(26px, 5vw, 32px);
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 21px;
       margin-bottom: 12px;
-      display: block;
-      line-height: 1;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.08);
     }
 
     .action-card h3 {
-      font-size: clamp(14px, 2.8vw, 16px);
+      font-size: clamp(14.5px, 2.8vw, 16px);
       font-weight: 700;
-      color: #fff;
-      margin-bottom: 4px;
+      color: #ffffff;
+      margin: 0 0 3px;
       line-height: 1.2;
     }
 
     .action-card p {
-      font-size: clamp(11px, 2.2vw, 12.5px);
-      color: rgba(255,255,255,0.4);
-      line-height: 1.4;
+      font-size: clamp(11.5px, 2.2vw, 12.5px);
+      color: rgba(226, 232, 240, 0.48);
+      margin: 0;
+      line-height: 1.35;
     }
 
-    /* Flecha */
     .card-arrow {
       position: absolute;
       top: 14px;
       right: 14px;
       font-size: 14px;
-      color: rgba(255,255,255,0.2);
-      transition: color 0.2s, transform 0.2s;
+      color: rgba(255, 255, 255, 0.22);
+      transition: color 0.2s ease, transform 0.2s ease;
     }
+
     .action-card:hover .card-arrow {
-      color: rgba(255,255,255,0.6);
+      color: rgba(255, 255, 255, 0.7);
       transform: translate(2px, -2px);
     }
 
-    /* ── FILA EXTRA (clientes) ── */
-    .extra-grid {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 12px;
-      margin-bottom: 40px;
-    }
+    /* ── ACENTOS DE COLOR ── */
+    .c-cyan    { border-left: 3px solid #38bdf8; }
+    .c-cyan::before    { background: radial-gradient(circle at top left, rgba(56,189,248,0.12), transparent 62%); }
+    .c-cyan:hover      { border-color: rgba(56,189,248,0.55); box-shadow: 0 10px 26px rgba(56,189,248,0.14); }
 
-    .extra-card {
-      background: rgba(255,255,255,0.04);
-      border: 1px solid rgba(255,255,255,0.09);
-      border-radius: 14px;
-      padding: 16px 18px;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      transition: background 0.2s, border-color 0.2s;
-    }
+    .c-amber   { border-left: 3px solid #fbbf24; }
+    .c-amber::before   { background: radial-gradient(circle at top left, rgba(251,191,36,0.12), transparent 62%); }
+    .c-amber:hover     { border-color: rgba(251,191,36,0.55); box-shadow: 0 10px 26px rgba(251,191,36,0.14); }
 
-    .extra-card:hover {
-      background: rgba(255,255,255,0.07);
-      border-color: rgba(255,255,255,0.18);
-    }
+    .c-green   { border-left: 3px solid #10b981; }
+    .c-green::before   { background: radial-gradient(circle at top left, rgba(16,185,129,0.12), transparent 62%); }
+    .c-green:hover     { border-color: rgba(16,185,129,0.55); box-shadow: 0 10px 26px rgba(16,185,129,0.14); }
 
-    .extra-icon {
-      font-size: 22px;
-      flex-shrink: 0;
-    }
+    .c-teal    { border-left: 3px solid #2dd4bf; }
+    .c-teal::before    { background: radial-gradient(circle at top left, rgba(45,212,191,0.12), transparent 62%); }
+    .c-teal:hover      { border-color: rgba(45,212,191,0.55); box-shadow: 0 10px 26px rgba(45,212,191,0.14); }
 
-    .extra-card h3 {
-      font-size: 14px;
-      font-weight: 700;
-      color: #fff;
-      margin-bottom: 2px;
-    }
+    .c-purple  { border-left: 3px solid #a855f7; }
+    .c-purple::before  { background: radial-gradient(circle at top left, rgba(168,85,247,0.12), transparent 62%); }
+    .c-purple:hover    { border-color: rgba(168,85,247,0.55); box-shadow: 0 10px 26px rgba(168,85,247,0.14); }
 
-    .extra-card p {
-      font-size: 12px;
-      color: rgba(255,255,255,0.38);
-    }
+    .c-pink    { border-left: 3px solid #f43f5e; }
+    .c-pink::before    { background: radial-gradient(circle at top left, rgba(244,63,94,0.12), transparent 62%); }
+    .c-pink:hover      { border-color: rgba(244,63,94,0.55); box-shadow: 0 10px 26px rgba(244,63,94,0.14); }
 
-    .extra-card .card-arrow {
-      position: static;
-      margin-left: auto;
-      font-size: 16px;
-      flex-shrink: 0;
-      color: rgba(255,255,255,0.2);
-      transition: color 0.2s;
-    }
-    .extra-card:hover .card-arrow { color: rgba(255,255,255,0.5); }
+    .c-indigo  { border-left: 3px solid #818cf8; }
+    .c-indigo::before  { background: radial-gradient(circle at top left, rgba(129,140,248,0.12), transparent 62%); }
+    .c-indigo:hover    { border-color: rgba(129,140,248,0.55); box-shadow: 0 10px 26px rgba(129,140,248,0.14); }
 
-    /* ── FOOTER ── */
+    .c-sky     { border-left: 3px solid #0ea5e9; }
+    .c-sky::before     { background: radial-gradient(circle at top left, rgba(14,165,233,0.12), transparent 62%); }
+    .c-sky:hover       { border-color: rgba(14,165,233,0.55); box-shadow: 0 10px 26px rgba(14,165,233,0.14); }
+
     .page-footer {
       text-align: center;
-      padding-bottom: 20px;
+      padding-top: 8px;
     }
     .page-footer p {
       font-size: 11px;
-      color: rgba(255,255,255,0.2);
-      letter-spacing: 0.05em;
+      color: rgba(255, 255, 255, 0.22);
+      letter-spacing: 0.08em;
     }
 
-    /* ── MOBILE ── */
-    @media (max-width: 400px) {
-      .main-grid { grid-template-columns: 1fr; }
-      .action-card { display: flex; align-items: center; gap: 14px; padding: 16px; }
-      .card-icon { font-size: 26px; margin-bottom: 0; flex-shrink: 0; }
-      .card-arrow { position: static; margin-left: auto; }
+    @media (max-width: 360px) {
+      .home-grid { grid-template-columns: 1fr; }
     }
   </style>
 </head>
 <body>
 
-  <!-- HERO -->
-  <div class="hero">
-    <div class="hero-logo">🐂</div>
-    <h1>Bull Streaming</h1>
-    <p>Panel de gestión</p>
-  </div>
+  <!-- FAB + MENÚ COMPLETO -->
+  <button id="fab" type="button">☰</button>
 
-  <!-- ACCIONES PRINCIPALES -->
-  <p class="section-label">Acciones principales</p>
+  <nav id="sideMenu" class="side-menu">
+    <button type="button" onclick="location.href='index.html'">🏠 Inicio</button>
+    <button type="button" onclick="location.href='disponibilidad.html'">📦 Disponibilidad</button>
+    <button type="button" onclick="location.href='ventas.html'">🛒 Ventas</button>
+    <button type="button" onclick="location.href='compras.html'">📦 Compras</button>
+    <button type="button" onclick="location.href='cuentas.html'">🎬 Cuentas</button>
+    <button type="button" onclick="location.href='registros.html'">📊 Registros</button>
+    <button type="button" onclick="location.href='clientes_proveedores.html'">👥 Clientes</button>
+    <button type="button" onclick="location.href='bots.html'">🖥️ Bots</button>
+    <button type="button" onclick="location.href='dashboard.html'">📈 Dashboard</button>
+  </nav>
 
-  <div class="main-grid">
+  <main class="home-wrap">
 
-    <div class="action-card card-ventas" onclick="go('ventas.html')">
-      <span class="card-arrow">↗</span>
-      <span class="card-icon">💰</span>
-      <h3>Nueva venta</h3>
-      <p>VI y cuenta propia</p>
-    </div>
-
-    <div class="action-card card-compras" onclick="go('compras.html')">
-      <span class="card-arrow">↗</span>
-      <span class="card-icon">📦</span>
-      <h3>Nueva compra</h3>
-      <p>Registrar cuenta</p>
-    </div>
-
-    <div class="action-card card-cuentas" onclick="go('cuentas.html')">
-      <span class="card-arrow">↗</span>
-      <span class="card-icon">🎬</span>
-      <h3>Cuentas</h3>
-      <p>Disponibilidad</p>
-    </div>
-
-    <div class="action-card card-registros" onclick="go('registros.html')">
-      <span class="card-arrow">↗</span>
-      <span class="card-icon">📊</span>
-      <h3>Registros</h3>
-      <p>Historial de ventas</p>
-    </div>
-
-  </div>
-
-  <!-- ACCESO RÁPIDO -->
-  <p class="section-label">Administración</p>
-
-  <div class="extra-grid">
-    <div class="extra-card" onclick="go('clientes_proveedores.html')">
-      <span class="extra-icon">👥</span>
-      <div>
-        <h3>Clientes y proveedores</h3>
-        <p>Gestionar contactos</p>
+    <!-- HERO -->
+    <header class="hero">
+      <div class="hero-logo">🐂</div>
+      <div class="hero-text">
+        <h1>Bull Streaming</h1>
+        <p>Panel de gestión</p>
       </div>
-      <span class="card-arrow">›</span>
+    </header>
+
+    <!-- BLOQUE 1: OPERACIÓN DIARIA -->
+    <p class="section-label">Operación diaria</p>
+    <div class="home-grid">
+
+      <a class="action-card c-cyan" href="ventas.html">
+        <span class="card-arrow">↗</span>
+        <div class="card-icon">🛒</div>
+        <h3>Ventas</h3>
+        <p>Registrar VI y VCP</p>
+      </a>
+
+      <a class="action-card c-amber" href="registros.html">
+        <span class="card-arrow">↗</span>
+        <div class="card-icon">📊</div>
+        <h3>Registros</h3>
+        <p>Renovar y entregar</p>
+      </a>
+
+      <a class="action-card c-green" href="cuentas.html">
+        <span class="card-arrow">↗</span>
+        <div class="card-icon">🎬</div>
+        <h3>Cuentas</h3>
+        <p>Perfiles y accesos</p>
+      </a>
+
+      <a class="action-card c-teal" href="disponibilidad.html">
+        <span class="card-arrow">↗</span>
+        <div class="card-icon">📦</div>
+        <h3>Disponibilidad</h3>
+        <p>Stock por plataforma</p>
+      </a>
+
     </div>
-    <div class="extra-card" onclick="go('dashboard.html')">
-      <span class="extra-icon">📈</span>
-      <div>
+
+    <!-- BLOQUE 2: GESTIÓN Y CONTROL -->
+    <p class="section-label">Gestión y control</p>
+    <div class="home-grid">
+
+      <a class="action-card c-purple" href="compras.html">
+        <span class="card-arrow">↗</span>
+        <div class="card-icon">📥</div>
+        <h3>Compras</h3>
+        <p>Ingresar cuenta nueva</p>
+      </a>
+
+      <a class="action-card c-pink" href="dashboard.html">
+        <span class="card-arrow">↗</span>
+        <div class="card-icon">📈</div>
         <h3>Dashboard</h3>
-        <p>KPIs y estadísticas</p>
-      </div>
-      <span class="card-arrow">›</span>
-    </div>
-  </div>
+        <p>KPIs y ventas diarias</p>
+      </a>
 
-  <!-- FOOTER -->
-  <div class="page-footer">
-    <p>BULL STREAMING · PANEL INTERNO</p>
-  </div>
+      <a class="action-card c-indigo" href="clientes_proveedores.html">
+        <span class="card-arrow">↗</span>
+        <div class="card-icon">👥</div>
+        <h3>Clientes</h3>
+        <p>Contactos y proveedores</p>
+      </a>
+
+      <a class="action-card c-sky" href="bots.html">
+        <span class="card-arrow">↗</span>
+        <div class="card-icon">🖥️</div>
+        <h3>Bots</h3>
+        <p>Links y proveedores</p>
+      </a>
+
+    </div>
+
+    <!-- FOOTER -->
+    <footer class="page-footer">
+      <p>BULL STREAMING · PANEL INTERNO</p>
+    </footer>
+
+  </main>
 
   <script>
-    function go(page) {
-      window.location.href = page;
-    }
+    const fab  = document.getElementById("fab");
+    const menu = document.getElementById("sideMenu");
+    fab.onclick = () => {
+      menu.style.display = menu.style.display === "flex" ? "none" : "flex";
+    };
+    document.addEventListener("click", (e) => {
+      if (!menu.contains(e.target) && !fab.contains(e.target)) {
+        menu.style.display = "none";
+      }
+    });
   </script>
 
 </body>
