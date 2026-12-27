@@ -348,7 +348,39 @@ function render(data) {
    DEEP LINK
 ========================= */
 function handleDeepLink() {
-  const params = new URLSearchParams(location.search);
+  const params    = new URLSearchParams(location.search);
+  const platParam = params.get("plataforma");
+  const qParam    = params.get("q");
+  const sortParam = params.get("sort");
+
+  let changed = false;
+
+  if (platParam) {
+    const selPlat = document.getElementById("filterPlatform");
+    if (selPlat && [...selPlat.options].some(o => o.value === platParam)) {
+      selPlat.value = platParam;
+      changed = true;
+    }
+  }
+
+  if (qParam) {
+    const inpSearch = document.getElementById("search");
+    if (inpSearch) {
+      inpSearch.value = qParam;
+      changed = true;
+    }
+  }
+
+  if (sortParam) {
+    const selSort = document.getElementById("sortBy");
+    if (selSort && [...selSort.options].some(o => o.value === sortParam)) {
+      selSort.value = sortParam;
+      changed = true;
+    }
+  }
+
+  if (changed) applyView(true);
+
   const correoParam = params.get("correo");
   if (!correoParam) return;
 
@@ -371,7 +403,6 @@ function handleDeepLink() {
   card.classList.add("highlight");
   setTimeout(() => card.classList.remove("highlight"), 2500);
 }
-
 /* =========================
    RENOVAR CUENTA RÁPIDO
 ========================= */
