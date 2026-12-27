@@ -81,6 +81,13 @@ function parseDate(v) {
   return isNaN(d.getTime()) ? null : d;
 }
 
+function formatearFechaLegible(v) {
+  const d = parseDate(v);
+  if (!d) return safe(v) || "-";
+  const meses = ["ene.", "feb.", "mar.", "abr.", "may.", "jun.", "jul.", "ago.", "sep.", "oct.", "nov.", "dic."];
+  return `${d.getDate()} ${meses[d.getMonth()]} ${d.getFullYear()}`;
+}
+
 function diffDays(v) {
   const d = parseDate(v);
   if (!d) return 9999;
@@ -195,7 +202,11 @@ function buildCardHtml(c) {
   const contrasena     = safe(c.contrasena);
   const servicio       = getServicio(c);
   const disp           = getDisponibilidad(c);
-  const clientesCuenta = getClientes(c);
+  const clientesCuenta = getClientes(c).sort((a, b) => {
+    const da = parseDate(a.fecha_vencimiento)?.getTime() ?? Infinity;
+    const db = parseDate(b.fecha_vencimiento)?.getTime() ?? Infinity;
+    return da - db;
+  });
   const color          = colorByDate(c.fecha_vencimiento);
   const isOpen         = openCards.has(id);
 
