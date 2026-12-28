@@ -291,7 +291,7 @@ function buildCardHtml(v) {
       <div class="card-header">
         <div>
           <h3>${escapeHtml(cliente.nombre)}</h3>
-          <p>${escapeHtml(v.plataforma)} / ${escapeHtml(servicioNombre)}</p>
+          <p><b style="color:${getColorPlataforma(v.plataforma)};">${escapeHtml(v.plataforma)}</b> / ${escapeHtml(servicioNombre)}</p>
           <p>${correoHtml}</p>
           <p><b>Vence:</b> ${escapeHtml(fechaVencimiento)}</p>
         </div>
