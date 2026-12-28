@@ -57,6 +57,26 @@ function normalizar(str) {
     .replace(/[^a-z0-9]/g, "");
 }
 
+function getColorPlataforma(nombre) {
+  const n = normalizar(nombre);
+  if (n.includes("netflix"))    return "#ff3b47"; // Rojo Netflix
+  if (n.includes("disney"))     return "#4d8bff"; // Azul Disney+
+  if (n.includes("prime"))      return "#00c2ff"; // Cian Prime Video
+  if (n.includes("max") || n.includes("hbo")) return "#b56bff"; // Morado Max
+  if (n.includes("spotify"))    return "#1ed760"; // Verde Spotify
+  if (n.includes("crunchy"))    return "#ff8533"; // Naranja Crunchyroll
+  if (n.includes("chatgpt") || n.includes("openai")) return "#10b981"; // Verde agua ChatGPT
+  if (n.includes("paramount"))  return "#3b82f6"; // Azul Paramount+
+  if (n.includes("vix"))        return "#ff8c1a"; // Ámbar ViX
+  if (n.includes("youtube"))    return "#ff334b"; // Rojo YouTube
+  if (n.includes("canva"))      return "#00d4dd"; // Turquesa Canva
+  if (n.includes("apple"))      return "#cbd5e1"; // Plata Apple TV
+  if (n.includes("flujo"))      return "#facc15"; // Dorado Flujo TV
+  if (n.includes("zapping"))    return "#f472b6"; // Fucsia Zapping
+  return "#38bdf8";
+}
+
+
 function escapeHtml(value) {
   return safe(value)
     .replace(/&/g, "&" + "amp;")
