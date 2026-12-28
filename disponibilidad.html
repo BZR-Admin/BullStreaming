@@ -20,13 +20,14 @@
   <title>Disponibilidad | Bull Streaming</title>
   <link rel="stylesheet" href="style.css" />
   <style>
+    /* ── RESUMEN SUPERIOR ÚNICO ── */
     .summary-single {
       background: var(--bg-card);
       border: 1px solid var(--border-soft);
       border-left: 4px solid var(--primary);
       border-radius: var(--radius-md);
-      padding: 14px 18px;
-      margin-bottom: 18px;
+      padding: 13px 16px;
+      margin-bottom: 14px;
       box-shadow: var(--shadow-soft);
       backdrop-filter: blur(12px);
       display: flex;
@@ -35,128 +36,226 @@
       gap: 12px;
     }
     .summary-label {
-      font-size: 11px;
+      font-size: 10.5px;
       font-weight: 700;
       text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: rgba(255,255,255,0.5);
+      letter-spacing: 0.07em;
+      color: rgba(255, 255, 255, 0.48);
       display: block;
     }
     .summary-value {
-      font-size: clamp(24px, 5vw, 32px);
+      font-size: clamp(22px, 5vw, 30px);
       font-weight: 800;
       color: var(--primary);
       line-height: 1.15;
     }
     .summary-sub {
-      font-size: 12.5px;
+      font-size: 12px;
       font-weight: 600;
-      color: rgba(255,255,255,0.55);
+      color: rgba(255, 255, 255, 0.55);
       text-align: right;
     }
 
-    .disp-grid {
+    /* ── GRID DE BATERÍAS (2 cols móvil, 3-4 PC) ── */
+    .battery-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr));
-      gap: 14px;
-      padding-bottom: 90px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 11px;
+      padding-bottom: 92px;
     }
-    .plat-card {
-      background: var(--bg-card);
-      border: 1px solid var(--border-soft);
-      border-radius: var(--radius-lg);
-      padding: 16px;
-      box-shadow: var(--shadow-soft);
-      backdrop-filter: blur(14px);
+    @media (min-width: 680px) {
+      .battery-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
     }
-    .plat-card.ok   { border-left: 4px solid var(--green); }
-    .plat-card.low  { border-left: 4px solid var(--yellow); }
-    .plat-card.full { border-left: 4px solid var(--red); }
+    @media (min-width: 1024px) {
+      .battery-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
 
-    .plat-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      margin-bottom: 10px;
-    }
-    .plat-top h3 {
-      margin: 0;
-      font-size: 17px;
-      font-weight: 800;
-      color: #fff;
-    }
-    .plat-pill {
-      font-size: 12px;
-      font-weight: 800;
-      padding: 4px 10px;
-      border-radius: 999px;
-      white-space: nowrap;
-      text-decoration: none;
-      transition: transform 0.15s ease, filter 0.15s ease;
-    }
-    .plat-pill:hover {
-      transform: translateY(-1px);
-      filter: brightness(1.15);
-    }
-    .plat-pill.ok   { background: rgba(16, 185, 129, 0.16); color: #a7f3d0; border: 1px solid rgba(16, 185, 129, 0.35); }
-    .plat-pill.low  { background: rgba(251, 191, 36, 0.16); color: #fde68a; border: 1px solid rgba(251, 191, 36, 0.35); }
-    .plat-pill.full { background: rgba(255, 77, 109, 0.16); color: #ffb3c1; border: 1px solid rgba(255, 77, 109, 0.35); }
-
-    .plat-meta {
-      display: flex;
-      justify-content: space-between;
-      font-size: 12px;
-      color: var(--text-muted);
-      margin-bottom: 6px;
-    }
-    .bar-track {
-      width: 100%;
-      height: 7px;
-      border-radius: 999px;
-      background: rgba(255,255,255,0.08);
+    /* ── TARJETA BATERÍA ── */
+    .bat-card {
+      position: relative;
       overflow: hidden;
+      border-radius: 16px;
+      padding: 14px 13px;
+      min-height: 108px;
+      background: rgba(10, 12, 22, 0.92);
+      border: 1.5px solid var(--brand);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.42), inset 0 0 18px rgba(0, 0, 0, 0.45);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      text-align: left;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+    .bat-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55), 0 0 18px color-mix(in srgb, var(--brand) 32%, transparent);
+    }
+    .bat-card:active {
+      transform: scale(0.975);
+    }
+    .bat-card.is-empty {
+      border-style: dashed;
+      background: rgba(8, 9, 16, 0.95);
+    }
+
+    /* Relleno tipo batería (de izquierda a derecha según % disponible) */
+    .bat-fill {
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: var(--pct, 0%);
+      background: linear-gradient(
+        90deg,
+        color-mix(in srgb, var(--brand) 48%, #000) 0%,
+        color-mix(in srgb, var(--brand) 78%, #000) 100%
+      );
+      opacity: 0.72;
+      transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+      pointer-events: none;
+      z-index: 0;
+    }
+    /* Borde luminoso en la punta de la carga */
+    .bat-fill::after {
+      content: "";
+      position: absolute;
+      top: 0; right: 0; bottom: 0;
+      width: 2px;
+      background: var(--brand);
+      box-shadow: 0 0 10px var(--brand);
+      opacity: var(--show-edge, 1);
+    }
+
+    .bat-top,
+    .bat-bottom {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .bat-name {
+      font-size: clamp(13.5px, 3.4vw, 15.5px);
+      font-weight: 800;
+      color: #ffffff;
+      text-shadow: 0 1px 6px rgba(0, 0, 0, 0.75);
+      line-height: 1.15;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .bat-pct {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.52);
+      border: 1px solid color-mix(in srgb, var(--brand) 65%, transparent);
+      color: #ffffff;
+      flex-shrink: 0;
+    }
+
+    .bat-disp {
+      display: flex;
+      align-items: baseline;
+      gap: 5px;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8);
+    }
+    .bat-disp-num {
+      font-size: clamp(24px, 6vw, 30px);
+      font-weight: 900;
+      line-height: 1;
+      color: #ffffff;
+    }
+    .bat-card.is-empty .bat-disp-num {
+      color: rgba(255, 255, 255, 0.45);
+    }
+    .bat-disp-lbl {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: rgba(255, 255, 255, 0.82);
+    }
+    .bat-card.is-empty .bat-disp-lbl {
+      color: #ff6b81;
+    }
+
+    .bat-tap {
+      font-size: 14px;
+      color: rgba(255, 255, 255, 0.55);
+      font-weight: 700;
+    }
+
+    /* ── MODAL DE DETALLE ── */
+    .modal-plat-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 12px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .modal-plat-title {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      margin: 0 !important;
+      font-size: 19px !important;
+      background: none !important;
+      -webkit-text-fill-color: #ffffff !important;
+    }
+    .modal-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      background: var(--brand);
+      box-shadow: 0 0 12px var(--brand);
+    }
+    .modal-stats-bar {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12.5px;
+      color: var(--text-muted);
       margin-bottom: 12px;
     }
-    .bar-fill {
-      height: 100%;
-      border-radius: 999px;
-      transition: width 0.4s ease;
-    }
-    .bar-fill.ok   { background: linear-gradient(90deg, var(--primary), var(--green)); }
-    .bar-fill.low  { background: linear-gradient(90deg, var(--yellow), #f97316); }
-    .bar-fill.full { background: linear-gradient(90deg, var(--pink), var(--red)); }
-
     .serv-list {
       display: flex;
       flex-direction: column;
-      gap: 6px;
-      border-top: 1px solid rgba(255,255,255,0.07);
-      padding-top: 10px;
+      gap: 8px;
+      margin-bottom: 16px;
     }
     .serv-row {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 8px;
-      font-size: 13px;
-      padding: 6px 8px;
-      border-radius: 8px;
-      background: rgba(255,255,255,0.03);
+      gap: 10px;
+      padding: 9px 11px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.07);
     }
     .serv-name {
-      font-weight: 600;
-      color: rgba(248, 250, 252, 0.9);
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #ffffff;
     }
     .serv-sub {
-      font-size: 11px;
-      color: rgba(226, 232, 240, 0.5);
+      font-size: 11.5px;
+      color: rgba(226, 232, 240, 0.52);
     }
     .btn-go-disp {
       display: inline-flex;
       align-items: center;
       gap: 4px;
-      padding: 5px 10px;
+      padding: 6px 11px;
       border-radius: 8px;
       font-size: 12px;
       font-weight: 800;
@@ -167,17 +266,34 @@
     }
     .btn-go-disp:hover {
       transform: translateY(-1px);
-      filter: brightness(1.18);
+      filter: brightness(1.15);
     }
     .btn-go-disp.ok {
-      background: rgba(16, 185, 129, 0.15);
+      background: rgba(16, 185, 129, 0.18);
       color: #6ee7b7;
-      border: 1px solid rgba(16, 185, 129, 0.4);
+      border: 1px solid rgba(16, 185, 129, 0.45);
     }
     .btn-go-disp.full {
-      background: rgba(255, 77, 109, 0.12);
+      background: rgba(255, 77, 109, 0.14);
       color: #fda4af;
       border: 1px solid rgba(255, 77, 109, 0.35);
+    }
+    .modal-footer-btns {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+    }
+    .btn-ver-todas {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #ffffff;
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
     }
   </style>
 </head>
@@ -187,47 +303,53 @@
 
 <nav id="sideMenu" class="side-menu">
   <button type="button" onclick="location.href='index.html'">🏠 Inicio</button>
+  <button type="button" onclick="location.href='disponibilidad.html'">📦 Disponibilidad</button>
   <button type="button" onclick="location.href='ventas.html'">🛒 Ventas</button>
   <button type="button" onclick="location.href='compras.html'">📦 Compras</button>
   <button type="button" onclick="location.href='cuentas.html'">🎬 Cuentas</button>
-  <button type="button" onclick="location.href='disponibilidad.html'">📦 Disponibilidad</button>
   <button type="button" onclick="location.href='registros.html'">📊 Registros</button>
   <button type="button" onclick="location.href='clientes_proveedores.html'">👥 Clientes</button>
   <button type="button" onclick="location.href='bots.html'">🖥️ Bots</button>
   <button type="button" onclick="location.href='dashboard.html'">📈 Dashboard</button>
 </nav>
 
-<header style="margin-bottom:15px;">
-  <h1>Disponibilidad de Cuentas</h1>
+<header style="margin-bottom:14px;">
+  <h1>Disponibilidad</h1>
 </header>
 
 <!-- RESUMEN ÚNICO: SOLO TOTAL PERFILES -->
 <div class="summary-single">
   <div>
-    <span class="summary-label">Total perfiles</span>
+    <span class="summary-label">Total cuentas propias</span>
     <span class="summary-value" id="totPerfiles">—</span>
   </div>
   <div class="summary-sub" id="totCuentas">— cuentas</div>
 </div>
 
 <!-- FILTROS -->
-<div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:16px;">
+<div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px;">
   <input
     id="search"
     type="text"
     placeholder="Buscar plataforma o servicio..."
-    style="flex:1; min-width:200px; padding:10px; border-radius:10px;"
+    style="flex:1; min-width:180px; padding:10px; border-radius:10px;"
   />
   <select id="filterEstado" style="padding:10px; border-radius:10px;">
-    <option value="">Todas las plataformas</option>
-    <option value="disponibles">Solo con disponibles</option>
-    <option value="agotadas">Agotadas (0 libres)</option>
+    <option value="">Todas</option>
+    <option value="disponibles">Con stock</option>
+    <option value="agotadas">Agotadas</option>
   </select>
 </div>
 
-<div id="dispContainer" class="disp-grid">
+<!-- GRID DE BATERÍAS -->
+<div id="dispContainer" class="battery-grid">
   <div class="loader"></div>
 </div>
+
+<!-- MODAL DETALLE DE PLATAFORMA -->
+<dialog id="modalDetallePlat" class="app-modal">
+  <div id="modalDetalleBody"></div>
+</dialog>
 
 <script type="module">
   import { requireAuth } from "./auth.js";
@@ -257,10 +379,36 @@
       .replace(/'/g, "&" + "#39;");
   }
 
+  // Paleta fija por plataforma para reconocimiento instantáneo
+  function getColorPlataforma(nombre) {
+    const n = normalizar(nombre);
+    if (n.includes("netflix"))    return "#e50914"; // Rojo Netflix
+    if (n.includes("disney"))     return "#1e5eff"; // Azul Disney+
+    if (n.includes("prime"))      return "#00a8e1"; // Cian Prime Video
+    if (n.includes("max") || n.includes("hbo")) return "#9333ea"; // Morado Max
+    if (n.includes("spotify"))    return "#1db954"; // Verde Spotify
+    if (n.includes("crunchy"))    return "#f47521"; // Naranja Crunchyroll
+    if (n.includes("chatgpt") || n.includes("openai")) return "#10a37f"; // Verde agua ChatGPT
+    if (n.includes("paramount"))  return "#0064ff"; // Azul eléctrico Paramount+
+    if (n.includes("vix"))        return "#ff6b00"; // Ámbar ViX
+    if (n.includes("youtube"))    return "#ff2442"; // Carmesí YouTube
+    if (n.includes("canva"))      return "#00c4cc"; // Turquesa Canva
+    if (n.includes("apple"))      return "#94a3b8"; // Plata Apple TV
+    if (n.includes("flujo"))      return "#eab308"; // Dorado Flujo TV
+    if (n.includes("zapping"))    return "#ec4899"; // Fucsia Zapping
+
+    // Color neón automático consistente si agregas una plataforma nueva
+    const fallback = ["#38bdf8", "#a855f7", "#14b8a6", "#f59e0b", "#ec4899", "#6366f1"];
+    let hash = 0;
+    for (let i = 0; i < n.length; i++) hash = n.charCodeAt(i) + ((hash << 5) - hash);
+    return fallback[Math.abs(hash) % fallback.length];
+  }
+
   function getCorreo(c)     { return safe(c.correo_cuenta); }
   function getServicio(c)   { return serviciosMap[c.id_servicio]; }
   function getPlataforma(c) { return serviciosMap[c.id_servicio]?.plataforma || "Sin plataforma"; }
 
+  // Misma lógica exacta que cuentas.js (solo cuentas propias)
   function contarOcupadosCuenta(c) {
     const correoNorm = getCorreo(c).toLowerCase();
     const platRaw    = getPlataforma(c);
@@ -293,19 +441,20 @@
     const porPlataforma = {};
 
     cuentas.forEach(c => {
-      const servObj   = getServicio(c);
-      const plat      = servObj?.plataforma || "Sin plataforma";
-      const servId    = safe(c.id_servicio) || "sin_serv";
-      const servNom   = servObj?.servicio || "Servicio";
-      const max       = Number(servObj?.cantidad) || 0;
-      const ocupados  = contarOcupadosCuenta(c);
-      const libres    = Math.max(0, max - ocupados);
+      const servObj  = getServicio(c);
+      const plat     = servObj?.plataforma || "Sin plataforma";
+      const servId   = safe(c.id_servicio) || "sin_serv";
+      const servNom  = servObj?.servicio || "Servicio";
+      const max      = Number(servObj?.cantidad) || 0;
+      const ocupados = contarOcupadosCuenta(c);
+      const libres   = Math.max(0, max - ocupados);
 
       globalTotal += max;
 
       if (!porPlataforma[plat]) {
         porPlataforma[plat] = {
           plataforma: plat,
+          color: getColorPlataforma(plat),
           cuentas: 0,
           total: 0,
           ocupados: 0,
@@ -340,6 +489,7 @@
     document.getElementById("totPerfiles").textContent = `${globalTotal} perfiles`;
     document.getElementById("totCuentas").textContent  = `${cuentas.length} cuenta${cuentas.length !== 1 ? "s" : ""}`;
 
+    // Primero las que tienen stock disponible, luego alfabético
     resumenPlataformas = Object.values(porPlataforma).sort((a, b) =>
       b.disponibles - a.disponibles || a.plataforma.localeCompare(b.plataforma, "es", { sensitivity: "base" })
     );
@@ -369,7 +519,7 @@
 
     if (!lista.length) {
       container.innerHTML = `
-        <div class="card">
+        <div class="card" style="grid-column: 1 / -1;">
           <h3>Sin resultados</h3>
           <p>No hay plataformas que coincidan con el filtro actual.</p>
         </div>
@@ -378,48 +528,88 @@
     }
 
     container.innerHTML = lista.map(p => {
-      const pct = p.total > 0 ? Math.min(100, Math.round((p.ocupados / p.total) * 100)) : 100;
-      const cls = p.disponibles === 0 ? "full" : (p.disponibles <= 2 ? "low" : "ok");
-      const urlPlat = `cuentas.html?plataforma=${encodeURIComponent(p.plataforma)}&sort=disponibilidad`;
-
-      const serviciosOrdenados = Object.values(p.servicios).sort((a, b) =>
-        b.disponibles - a.disponibles || a.nombre.localeCompare(b.nombre, "es", { sensitivity: "base" })
-      );
-
-      const servHtml = serviciosOrdenados.map(s => {
-        const urlServ = `cuentas.html?plataforma=${encodeURIComponent(p.plataforma)}&q=${encodeURIComponent(s.nombre)}&sort=disponibilidad`;
-        return `
-          <div class="serv-row">
-            <div>
-              <div class="serv-name">${escapeHtml(s.nombre)}</div>
-              <div class="serv-sub">${s.cuentas} cuenta${s.cuentas !== 1 ? "s" : ""} · ${s.ocupados}/${s.total} ocup.</div>
-            </div>
-            <a class="btn-go-disp ${s.disponibles > 0 ? "ok" : "full"}" href="${urlServ}" title="Ver en Cuentas">
-              ${s.disponibles} disp. ↗
-            </a>
-          </div>
-        `;
-      }).join("");
+      const pctLibre = p.total > 0 ? Math.round((p.disponibles / p.total) * 100) : 0;
+      const isEmpty  = p.disponibles === 0;
+      const showEdge = pctLibre > 0 && pctLibre < 100 ? 1 : 0;
 
       return `
-        <div class="plat-card ${cls}">
-          <div class="plat-top">
-            <h3>${escapeHtml(p.plataforma)}</h3>
-            <a class="plat-pill ${cls}" href="${urlPlat}" title="Ver plataforma en Cuentas">${p.disponibles} disp. ↗</a>
+        <div
+          class="bat-card ${isEmpty ? "is-empty" : ""}"
+          data-plat="${escapeHtml(p.plataforma)}"
+          style="--brand:${p.color}; --pct:${pctLibre}%; --show-edge:${showEdge};"
+        >
+          <div class="bat-fill"></div>
+
+          <div class="bat-top">
+            <span class="bat-name">${escapeHtml(p.plataforma)}</span>
+            <span class="bat-pct">${pctLibre}%</span>
           </div>
-          <div class="plat-meta">
-            <span>Ocupados: <b>${p.ocupados}</b> / ${p.total}</span>
-            <span>${p.cuentas} cuenta${p.cuentas !== 1 ? "s" : ""} (${pct}%)</span>
-          </div>
-          <div class="bar-track">
-            <div class="bar-fill ${cls}" style="width:${pct}%"></div>
-          </div>
-          <div class="serv-list">
-            ${servHtml}
+
+          <div class="bat-bottom">
+            <div class="bat-disp">
+              <span class="bat-disp-num">${p.disponibles}</span>
+              <span class="bat-disp-lbl">${isEmpty ? "Agotada" : "disp."}</span>
+            </div>
+            <span class="bat-tap">›</span>
           </div>
         </div>
       `;
     }).join("");
+  }
+
+  function abrirDetallePlataforma(nombrePlat) {
+    const p = resumenPlataformas.find(x => x.plataforma === nombrePlat);
+    if (!p) return;
+
+    const pctLibre = p.total > 0 ? Math.round((p.disponibles / p.total) * 100) : 0;
+    const urlPlat  = `cuentas.html?plataforma=${encodeURIComponent(p.plataforma)}&sort=disponibilidad`;
+
+    const serviciosOrdenados = Object.values(p.servicios).sort((a, b) =>
+      b.disponibles - a.disponibles || a.nombre.localeCompare(b.nombre, "es", { sensitivity: "base" })
+    );
+
+    const servHtml = serviciosOrdenados.map(s => {
+      const urlServ = `cuentas.html?plataforma=${encodeURIComponent(p.plataforma)}&q=${encodeURIComponent(s.nombre)}&sort=disponibilidad`;
+      return `
+        <div class="serv-row">
+          <div>
+            <div class="serv-name">${escapeHtml(s.nombre)}</div>
+            <div class="serv-sub">${s.cuentas} cuenta${s.cuentas !== 1 ? "s" : ""} · ${s.ocupados}/${s.total} ocup.</div>
+          </div>
+          <a class="btn-go-disp ${s.disponibles > 0 ? "ok" : "full"}" href="${urlServ}">
+            ${s.disponibles} disp. ↗
+          </a>
+        </div>
+      `;
+    }).join("");
+
+    const body = document.getElementById("modalDetalleBody");
+    body.style.setProperty("--brand", p.color);
+    body.innerHTML = `
+      <div class="modal-plat-head">
+        <h2 class="modal-plat-title">
+          <span class="modal-dot"></span>
+          ${escapeHtml(p.plataforma)}
+        </h2>
+        <span class="bat-pct" style="--brand:${p.color};">${pctLibre}% libre</span>
+      </div>
+
+      <div class="modal-stats-bar">
+        <span>Disponibles: <b style="color:#fff;">${p.disponibles}</b> / ${p.total}</span>
+        <span>${p.cuentas} cuenta${p.cuentas !== 1 ? "s" : ""}</span>
+      </div>
+
+      <div class="serv-list">
+        ${servHtml}
+      </div>
+
+      <div class="modal-footer-btns">
+        <a class="btn-ver-todas" href="${urlPlat}">Ver todas en Cuentas ↗</a>
+        <button type="button" onclick="document.getElementById('modalDetallePlat').close()">Cerrar</button>
+      </div>
+    `;
+
+    document.getElementById("modalDetallePlat").showModal();
   }
 
   async function init() {
@@ -438,6 +628,17 @@
 
     document.getElementById("search").addEventListener("input", render);
     document.getElementById("filterEstado").addEventListener("change", render);
+
+    document.getElementById("dispContainer").addEventListener("click", (e) => {
+      const card = e.target.closest(".bat-card");
+      if (card) abrirDetallePlataforma(card.dataset.plat);
+    });
+
+    // Cerrar modal si toca fuera
+    const modal = document.getElementById("modalDetallePlat");
+    modal.addEventListener("click", (e) => {
+      if (e.target === modal) modal.close();
+    });
 
     calcularDisponibilidad();
   }
