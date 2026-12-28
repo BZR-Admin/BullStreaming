@@ -53,12 +53,10 @@ function fechaToYMD(valor) {
 
   if (typeof valor === "string") {
     const t = valor.trim();
-    // Si trae hora (TIMESTAMPTZ como ultima_venta_at), convertir a fecha local
     if (t.includes("T") || t.includes(" ")) {
       const d = new Date(t);
       if (!isNaN(d.getTime())) return localYMD(d);
     }
-    // Si es solo fecha "YYYY-MM-DD", devolver directo
     if (/^\d{4}-\d{2}-\d{2}/.test(t)) {
       return t.slice(0, 10);
     }
