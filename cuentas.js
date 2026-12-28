@@ -255,20 +255,26 @@ function buildCardHtml(c) {
     </div>
   ` : "";
 
-  const clientesHtml = clientesCuenta.map(v => `
-    <div class="cliente-row">
-      <span>
-        ${escapeHtml(clientesMap[v.id_cliente]?.nombre || "Sin cliente")}
-        - ${escapeHtml(v.perfil)}${v.pin ? ` (PIN: ${escapeHtml(v.pin)})` : ""}
-        - ${escapeHtml(formatearFechaLegible(v.fecha_vencimiento))}
-      </span>
-      <div style="display:flex; gap:6px;">
-        <button type="button" data-action="entregar-venta" data-id="${escapeHtml(v.id_venta)}" title="Enviar formato">📲</button>
-        <button type="button" data-action="editar-venta" data-id="${escapeHtml(v.id_venta)}">Editar</button>
-        <button type="button" data-action="eliminar-venta" data-id="${escapeHtml(v.id_venta)}">Eliminar</button>
+  const clientesHtml = clientesCuenta.map(v => {
+    const vencido = diffDays(v.fecha_vencimiento) <= 0;
+    const nombre  = escapeHtml(clientesMap[v.id_cliente]?.nombre || "Sin cliente");
+    const perfil  = escapeHtml(v.perfil) + (v.pin ? ` (PIN: ${escapeHtml(v.pin)})` : "");
+    const fecha   = escapeHtml(formatearFechaLegible(v.fecha_vencimiento));
+    const sep     = `<span style="color:rgba(255,255,255,0.28); margin:0 5px;">|</span>`;
+
+    return `
+      <div class="cliente-row">
+        <span>
+          <b style="color:#34d399;">${nombre}</b>${sep}<span style="color:#fbbf24;">${perfil}</span>${sep}<span style="color:${vencido ? "#ff4d6d; font-weight:700;" : "#ffffff;"}">${fecha}</span>
+        </span>
+        <div style="display:flex; gap:6px;">
+          <button type="button" data-action="entregar-venta" data-id="${escapeHtml(v.id_venta)}" title="Enviar formato">📲</button>
+          <button type="button" data-action="editar-venta" data-id="${escapeHtml(v.id_venta)}">Editar</button>
+          <button type="button" data-action="eliminar-venta" data-id="${escapeHtml(v.id_venta)}">Eliminar</button>
+        </div>
       </div>
-    </div>
-  `).join("");
+    `;
+  }).join("");
 
   return `
     <div class="card ${color}" data-id-cuenta="${escapeHtml(id)}" data-correo="${escapeHtml(correo.toLowerCase())}">
